@@ -3,6 +3,8 @@
 Somebody's server does not start. They ask in their own words, and get an answer that fits this server. If something can be repaired, they see exactly
 what would change and press a button.
 
+Made by [Zrzur](https://zrzur.com), part of [Byteprint](https://github.com/byteprinthq): extensions and a new look for Pterodactyl v2.
+
 ![The conversation: what the helper looked at, what is wrong and a repair to press](art/page.webp)
 
 - **You choose who answers.** Anthropic with your own key, any service or program that speaks the OpenAI chat format, or Ollama on a machine of yours.
@@ -157,11 +159,14 @@ node and deletes them again. To try the page by hand without any service:
 
 and enter `http://127.0.0.1:9291` as the address of a machine of your own.
 
-By Zrzur.
+## Made by Zrzur
+
+This is part of [Byteprint](https://github.com/byteprinthq), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
+Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zrzur).
 
 ## Licence
 
-[PolyForm Perimeter 1.0.0](LICENSE). Copyright (c) 2026 Zrzur. In plain words (the licence itself is what counts):
+[PolyForm Perimeter 1.0.0](LICENSE). Copyright (c) 2026 [Zrzur](https://zrzur.com). In plain words (the licence itself is what counts):
 
 - You may use it for free, also on a panel you earn money with.
 - You may read the code, change it for yourself, and send changes back.
