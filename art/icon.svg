@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- A lantern with a warm light: it shows what is there, the hand on the handle is yours. -->
-  <path d="M166 150a90 90 0 0 1 180 0" fill="none" stroke="#2F6F73" stroke-width="34" stroke-linecap="round"/>
-  <rect x="132" y="136" width="248" height="58" rx="26" fill="#2F6F73"/>
-  <path d="M150 194h212l26 196H124Z" fill="#FFD36B" stroke="#FFD36B" stroke-width="20" stroke-linejoin="round"/>
-  <path d="M256 226c34 44 54 70 54 100a54 54 0 0 1-108 0c0-30 20-56 54-100Z" fill="#F2803B"/>
-  <path d="M256 300c14 19 22 30 22 43a22 22 0 0 1-44 0c0-13 8-24 22-43Z" fill="#FFF3D1"/>
-  <rect x="100" y="386" width="312" height="66" rx="30" fill="#2F6F73"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none"><path d="M64 10C41 10 26 27 26 47C26 62 34 70 41 79C44 83 45 86 46 90H82C83 86 84 83 87 79C94 70 102 62 102 47C102 27 87 10 64 10Z" fill="#F2AB62"/><path d="M54 88V64L46 54M74 88V64L82 54M54 66H74" stroke="#FFF1E0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="44" y="95" width="40" height="10" rx="5" fill="#8E87E0"/><rect x="51" y="109" width="26" height="9" rx="4.5" fill="#8E87E0"/></svg>
