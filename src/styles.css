@@ -1,0 +1,184 @@
+/* Your classes start with helpx: so they never touch the panel's. The colours are the panel's, so every theme fits. */
+@import 'tailwindcss/theme.css' layer(theme) prefix(helpx);
+@import 'tailwindcss/utilities.css' layer(utilities) prefix(helpx);
+@import '@pterodactyl/sdk/theme.css';
+@source './**/*.{ts,tsx}';
+
+.helpx-page, .helpx-hint, [role='dialog']:has(.helpx-dialog) {
+    /* Text of the second rank. The panel's own quiet colour is too pale for small letters in some themes. */
+    --helpx-quiet: color-mix(in srgb, var(--foreground) 86%, var(--card));
+    --helpx-bad: oklch(from var(--foreground) calc(0.34 + l * 0.6) 0.15 27);
+    --helpx-wait: oklch(from var(--foreground) calc(0.34 + l * 0.6) 0.12 75);
+    --helpx-good: oklch(from var(--foreground) calc(0.34 + l * 0.6) 0.13 150);
+}
+.helpx-page { display: grid; gap: 16px; text-align: start; }
+.helpx-page :is(button, a, h1, h2, h3, h4, label, legend, th), .helpx-hint a, [role='dialog']:has(.helpx-dialog) :is(button, h2) { text-transform: none; letter-spacing: normal; }
+[role='dialog']:has(.helpx-dialog[dir='rtl']) { direction: rtl; text-align: start; }
+.helpx-page p { overflow-wrap: anywhere; }
+.helpx-quiet, .helpx-page p[class*='text-foreground/'], .helpx-owner p[id$='-description'] { color: var(--helpx-quiet); }
+p.helpx-quiet { font-size: 14px; line-height: 1.5; }
+p.helpx-small { font-size: 13px; }
+.helpx-small { font-size: 13px; line-height: 1.5; }
+.helpx-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.helpx-page h2 { font-size: 16px; font-weight: 600; }
+.helpx-page :is(button, a, textarea, summary):focus-visible, .helpx-hint a:focus-visible, .helpx-services label:has(:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.helpx-dot { flex: 0 0 auto; display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: var(--helpx-quiet); }
+.helpx-dot[data-tone='good'] { background: var(--helpx-good); }
+.helpx-dot[data-tone='wait'] { background: var(--helpx-wait); }
+.helpx-dot[data-tone='bad'] { background: var(--helpx-bad); }
+.helpx-dot[data-tone='busy'] { background: var(--primary); animation: helpx-pulse 1.2s ease-in-out infinite; }
+
+/* The line on the console */
+.helpx-hint { margin-block-end: 12px; }
+.helpx-hint-link, .helpx-link { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; transition: opacity 140ms ease-out; }
+.helpx-hint-link { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; }
+button.helpx-link { display: inline; padding: 0; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
+.helpx-hint-link:hover, .helpx-link:hover { opacity: 0.75; }
+
+/* Conversation beside the list of earlier ones */
+.helpx-columns { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 260px; align-items: start; }
+.helpx-talk { min-width: 0; }
+.helpx-messages { display: grid; gap: 20px; padding-block-end: 20px; }
+.helpx-end { scroll-margin-block-end: 260px; }
+.helpx-mine { justify-self: end; max-width: min(85%, 60ch); padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--secondary); color: var(--secondary-foreground); }
+.helpx-mine p { white-space: pre-wrap; }
+.helpx-theirs { display: grid; gap: 12px; min-width: 0; max-width: 78ch; }
+.helpx-steps { display: grid; gap: 2px; padding-inline-start: 12px; border-inline-start: 2px solid var(--border); color: var(--helpx-quiet); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.helpx-steps bdi, .helpx-path { font-family: var(--font-mono); font-size: 0.95em; }
+.helpx-thinking, .helpx-state, .helpx-warning, .helpx-failed { display: flex; align-items: baseline; gap: 9px; font-size: 14px; }
+.helpx-thinking { color: var(--helpx-quiet); }
+.helpx-thinking .helpx-dot, .helpx-state .helpx-dot, .helpx-warning .helpx-dot, .helpx-failed .helpx-dot { transform: translateY(-1px); }
+
+.helpx-answer { display: grid; gap: 10px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; min-width: 0; }
+.helpx-answer p { white-space: pre-line; }
+.helpx-answer h3 { font-weight: 600; }
+.helpx-answer :is(ul, ol) { display: grid; gap: 4px; padding-inline-start: 22px; }
+.helpx-answer ul { list-style: disc; }
+.helpx-answer ol { list-style: decimal; }
+.helpx-answer li { white-space: pre-line; }
+.helpx-answer li[data-level='1'] { margin-inline-start: 18px; list-style: circle; }
+.helpx-answer li[data-level='2'] { margin-inline-start: 36px; list-style: circle; }
+.helpx-answer li[data-number] { list-style: decimal; }
+.helpx-table { max-width: 100%; overflow-x: auto; }
+.helpx-table table { border-collapse: collapse; font-size: 14px; }
+.helpx-table :is(th, td) { min-width: 72px; padding-block: 6px; padding-inline: 0 16px; border-block-end: 1px solid var(--border); vertical-align: top; }
+.helpx-table th { font-weight: 600; }
+.helpx-answer strong { font-weight: 600; }
+.helpx-answer em { font-style: italic; }
+.helpx-code { padding: 1px 5px; border: 1px solid var(--border); border-radius: 5px; font: 0.9em var(--font-mono); unicode-bidi: isolate; }
+.helpx-block { max-width: 100%; max-height: 420px; overflow: auto; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.6 var(--font-mono); text-align: start; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* The page decides on which side words begin; inside a line each language keeps its own order. */
+.helpx-answer :is(p, li, h3, th, td), .helpx-mine p, .helpx-why, .helpx-own-way { unicode-bidi: plaintext; text-align: left; }
+[dir='rtl'] :is(.helpx-answer :is(p, li, h3, th, td), .helpx-mine p, .helpx-why, .helpx-own-way) { text-align: right; }
+
+/* What it would do */
+.helpx-proposal { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; min-width: 0; transition: border-color 160ms ease-out; }
+.helpx-proposal[data-state='open'] { border-color: var(--primary); }
+.helpx-proposal h4 { font-weight: 600; overflow-wrap: anywhere; }
+.helpx-why { color: var(--helpx-quiet); font-size: 14px; }
+.helpx-hunk { display: grid; gap: 6px; }
+.helpx-line { color: var(--helpx-quiet); font-size: 12px; font-variant-numeric: tabular-nums; }
+.helpx-lines { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.helpx-lines > span { color: var(--helpx-quiet); font-size: 12px; }
+.helpx-lines > div { padding: 6px 10px; border: 1px solid var(--border); border-left: 3px solid var(--helpx-bad); border-radius: 6px; font: 13px/1.6 var(--font-mono); text-align: left; }
+.helpx-lines[data-kind='will'] > div { border-left-color: var(--helpx-good); }
+.helpx-lines :is(del, ins) { display: block; text-decoration: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+.helpx-signs, .helpx-proposal .helpx-path { direction: ltr; unicode-bidi: isolate-override; }
+.helpx-signs mark { margin-inline: 1px; padding: 0 4px; border: 1px solid var(--helpx-wait, var(--border)); border-radius: 4px; background: none; color: inherit; font-size: 11px; white-space: nowrap; }
+.helpx-proposal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; }
+
+/* Asking */
+.helpx-composer { display: grid; gap: 10px; }
+.helpx-messages + .helpx-composer { position: sticky; inset-block-end: 0; z-index: 1; padding-block: 14px; margin-block-end: -8px; border-block-start: 1px solid var(--border); background: var(--card); }
+.helpx-first { display: grid; gap: 8px; padding-block-end: 6px; }
+.helpx-first h2 { font-size: 20px; }
+.helpx-first > p { max-width: 68ch; }
+.helpx-ready { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 6px; }
+.helpx-ready[data-waits] { visibility: hidden; }
+.helpx-ready button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; text-align: start; cursor: pointer; transition: border-color 140ms ease-out, transform 140ms ease-out; }
+.helpx-ready button:hover:not(:disabled) { border-color: var(--primary); }
+.helpx-ready button:active:not(:disabled) { transform: scale(0.98); }
+.helpx-ready button:disabled { opacity: 0.6; cursor: default; }
+.helpx-field { display: flex; align-items: end; gap: 8px; }
+.helpx-field textarea { flex: 1; min-width: 0; min-height: 42px; max-height: 220px; padding: 9px 12px; border: 1px solid var(--input); border-radius: 10px; background: transparent; color: var(--foreground); font-size: 15px; line-height: 1.5; resize: none; }
+.helpx-field textarea::placeholder { color: var(--helpx-quiet); opacity: 1; }
+.helpx-field textarea:focus { border-color: var(--primary); outline: none; box-shadow: none; }
+.helpx-field button { min-height: 42px; }
+.helpx-looks { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; font-size: 14px; }
+.helpx-looks legend { float: inline-start; margin-inline-end: 0; color: var(--helpx-quiet); }
+.helpx-looks label { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
+.helpx-shut { padding-block-start: 14px; border-block-start: 1px solid var(--border); }
+
+.helpx-side { display: grid; gap: 12px; min-width: 0; }
+.helpx-more { display: none; }
+.helpx-list { display: grid; gap: 10px; }
+.helpx-list ul { display: grid; gap: 2px; max-height: 60vh; overflow: auto; }
+.helpx-list li { position: relative; display: flex; align-items: center; gap: 4px; padding-inline-start: 10px; border-block-end: 1px solid var(--border); }
+.helpx-list li::before { content: ''; position: absolute; inset-block: 8px; inset-inline-start: 0; width: 3px; border-radius: 2px; background: var(--primary); opacity: 0; transform: scaleY(0.4); transition: opacity 140ms ease-out, transform 140ms ease-out; }
+.helpx-list li[data-on]::before { opacity: 1; transform: none; }
+.helpx-row { flex: 1; min-width: 0; min-height: 44px; padding-block: 6px; display: grid; text-align: start; cursor: pointer; }
+.helpx-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.helpx-row time { font-size: 12px; font-variant-numeric: tabular-nums; }
+.helpx-plain { flex: 0 0 auto; justify-self: start; min-height: 40px; padding-inline: 6px; color: var(--helpx-quiet); font-size: 13px; cursor: pointer; transition: color 140ms ease-out, transform 140ms ease-out; }
+.helpx-plain:hover { color: var(--foreground); }
+.helpx-plain:active { transform: scale(0.96); }
+
+.helpx-problem, .helpx-closed { display: grid; justify-items: start; gap: 12px; }
+.helpx-closed { gap: 6px; padding-block: 12px; }
+
+/* The owner's page */
+.helpx-wrong { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.helpx-set[data-wrong] :is(input, textarea) { border-color: var(--helpx-bad); }
+.helpx-form, .helpx-sets { display: grid; gap: 18px; min-width: 0; }
+.helpx-two { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.helpx-set { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.helpx-set > label, .helpx-label { font-size: 14px; font-weight: 500; }
+.helpx-set textarea { font-size: 14px; }
+.helpx-set textarea[dir='ltr'] { font-family: var(--font-mono); font-size: 13px; }
+.helpx-services { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.helpx-services label { position: relative; display: grid; gap: 4px; align-content: start; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: border-color 140ms ease-out, transform 140ms ease-out; }
+.helpx-services label:hover { border-color: var(--helpx-quiet); }
+.helpx-services label:active { transform: scale(0.99); }
+.helpx-services label[data-on] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.helpx-services input { position: absolute; opacity: 0; pointer-events: none; }
+.helpx-services strong { font-weight: 600; }
+.helpx-buttons, .helpx-test { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.helpx-tested { display: grid; gap: 4px; }
+.helpx-tested code { font-size: 12px; overflow-wrap: anywhere; }
+.helpx-use { width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.helpx-use :is(th, td) { padding: 8px 0; text-align: end; font-weight: 400; }
+.helpx-use tr > :first-child { text-align: start; }
+.helpx-use thead { color: var(--helpx-quiet); font-size: 13px; }
+.helpx-use tbody tr { border-block-start: 1px solid var(--border); }
+.helpx-save { position: sticky; inset-block-end: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; background: var(--background); }
+
+@media (max-width: 64rem) {
+    .helpx-columns { grid-template-columns: minmax(0, 1fr); }
+    .helpx-side { order: -1; grid-template-columns: auto 1fr; align-items: center; }
+    .helpx-more { display: inline-flex; align-items: center; justify-content: end; gap: 6px; min-height: 40px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .helpx-list { display: none; grid-column: 1 / -1; }
+    .helpx-list h2 { display: none; }
+    .helpx-list[data-open] { display: grid; animation: helpx-rise 180ms ease-out; }
+}
+@media (pointer: coarse), (max-width: 47.99rem) {
+    .helpx-page button:not([role]), .helpx-looks label { min-height: 40px; }
+    .helpx-lines { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+    .helpx-mine { max-width: 92%; }
+    /* The box to write in must stay in sight; the sentence about the service stands above the first question. */
+    .helpx-messages + .helpx-composer { padding-block: 10px; gap: 4px; }
+    .helpx-messages + .helpx-composer .helpx-looks { column-gap: 12px; font-size: 13px; }
+    .helpx-page [role='switch'] { position: relative; }
+    .helpx-page [role='switch']::before { content: ''; position: absolute; inset: -8px 0; }
+}
+
+.helpx-rise { animation: helpx-rise 180ms ease-out; }
+.helpx-pop { animation: helpx-pop 180ms ease-out; }
+@keyframes helpx-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes helpx-pop { from { opacity: 0.3; transform: translateY(-3px); } }
+@keyframes helpx-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+    .helpx-rise, .helpx-pop, .helpx-list[data-open], .helpx-dot[data-tone='busy'] { animation: none; }
+    .helpx-page *, .helpx-list li::before { transition: none; }
+}

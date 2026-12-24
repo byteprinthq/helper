@@ -1,0 +1,22 @@
+{
+  "id": "helper",
+  "name": "Helper",
+  "version": "1.0.0",
+  "author": "Zrzur",
+  "license": "PolyForm-Perimeter-1.0.0",
+  "icon": "art/icon.png",
+  "description": "Ask why your server does not start and get an answer that fits it. Repairs are shown first and happen only when you press.",
+  "keywords": ["help", "assistant", "repair", "console", "ollama"],
+  "provider": "Helper\\HelperProvider",
+  "autoload": { "Helper\\": "php/" },
+  "requires": { "panel": "^2.0", "php": "^8.4", "sdk": "^2.0" },
+  "ui": {
+    "entry": "dist/client.js",
+    "mode": "native",
+    "prefix": "helpx",
+    "screens": [
+      { "id": "main", "area": "server", "path": "helper", "permission": ["ext.helper.ask"], "when": { "runtime": true }, "nav": { "label": "Helper", "icon": "lightbulb", "order": 16 } },
+      { "id": "owner", "area": "admin", "path": "helper", "nav": { "label": "Helper", "icon": "lightbulb", "order": 60 } }
+    ]
+  }
+}

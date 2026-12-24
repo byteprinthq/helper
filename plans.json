@@ -1,0 +1,19 @@
+{
+    "version": 1,
+    "games": "all",
+    "closing": "stays",
+    "limits": {
+        "questions": {
+            "type": "number",
+            "min": 0,
+            "max": 10000,
+            "default": 0,
+            "unit": "",
+            "none": 0
+        },
+        "repairs": {
+            "type": "switch",
+            "default": true
+        }
+    }
+}
