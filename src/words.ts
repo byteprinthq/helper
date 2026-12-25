@@ -1,40 +1,10 @@
-import { http, useExtensionTranslation } from '@pterodactyl/sdk';
-import { useQuery } from '@tanstack/react-query';
-import { fill, short, type Texts } from './texts';
+import { useExtensionTranslation } from './spoken';
 
-const NAME = 'ext-helper::ui';
-
-const load = async (language: string): Promise<Texts> => {
-    try {
-        const { data } = await http.get<Record<string, Record<string, Texts>>>('/locales/locale.json', { params: { locale: language, namespace: NAME } });
-        return data[language]?.[NAME] ?? {};
-    } catch {
-        return {};
-    }
-};
-
-/**
- * The words of resources/lang/<language>/ui.php. Text for people never stands in the code.
- *
- * With any language but English the panel asks for two languages in one request ("de+en"), and its own route refuses that.
- * Nothing is loaded then and people would read the names of the words. In that case they are asked for one language at a time.
- */
+/** The words of resources/lang/<language>/ui.php, from the build. Text for people never stands in the code. */
 export function useWords() {
     const { t, locale, ready } = useExtensionTranslation('ui');
-    const missing = t('title') === 'title';
-    const language = short(locale);
-    const { data } = useQuery({
-        queryKey: ['ext', 'helper', 'words', language],
-        queryFn: async () => ({ ...(await load('en')), ...(language === 'en' ? {} : await load(language)) }),
-        // Not before the panel has tried.
-        enabled: missing && ready,
-        staleTime: Infinity,
-        gcTime: Infinity,
-    });
-    const dir = ['ar', 'he', 'fa', 'ur'].includes(language) ? ('rtl' as const) : ('ltr' as const);
-    // Until the words are there nothing is said, rather than their names.
-    const own = (key: string, values?: Record<string, string | number>) => (data ? fill(data, key, values, locale) : '');
-    return { locale, dir, ready: missing ? !!data : ready, t: missing ? own : t };
+    const dir = ['ar', 'he', 'fa', 'ur'].includes(locale.toLowerCase().slice(0, 2)) ? ('rtl' as const) : ('ltr' as const);
+    return { locale, dir, ready, t };
 }
 
 /** Whose turn it is when this person has no right to it. */

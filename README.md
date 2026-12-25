@@ -45,7 +45,7 @@ Anthropic, a service with the OpenAI format, or Ollama on a machine of your own.
 
 ## Install
 
-    byp install helper-1.0.0.byp
+    byp install https://github.com/byteprinthq/helper
 
 Needs panel 2 and PHP 8.4. Then open **Admin > Helper**, choose a service, enter a model and a key, switch it on, save, and press **Test the connection**.
 
@@ -58,7 +58,8 @@ As long as the helper is off: nothing. When it is on, each question sends to the
 - what the helper looked at for this answer: the last lines of the console, names of files, pieces of files you allowed, the start settings,
 - your own sentences, and the language of the person.
 
-Never sent: the name of the person or the server, e-mail addresses, sign-ins, the changes people made with the button, or anything of another server.
+The helper never adds the name of the person or the server, e-mail addresses, sign-ins, the changes people made with the button, or anything of another server.
+A name that stands in the console text or in a file it reads goes along with it.
 Before the first question the page says in one sentence which service gets this. What the service does with it is up to that service; read its terms, and tell the people on your panel.
 
 There are no other calls. No statistics, nothing to us, no pictures or fonts from elsewhere.
@@ -132,7 +133,7 @@ as marked material, but no model is safe from being talked into something. So th
 - **Tried only against a pretended service** (`tests/service.php`) that speaks all three formats, made from their public descriptions. No real key was used, and neither
   Anthropic, nor an OpenAI service, nor Ollama has answered it yet. Press "Test the connection" before you let people in.
 - Tried with a pretended game server, not with a real Minecraft server.
-- Covering knows the usual shapes of secrets and the values the panel knows for this server. A secret in a shape nobody knows is sent. Names of players are sent, too.
+- Covering knows the usual shapes of secrets and the values the panel knows for this server. A secret in a shape nobody knows is sent. Names that stand in the console text or in a file, such as those of players, of the server or of a person, are sent, too.
 - A small model on your own machine can be slow, may not know how to look at files, and is wrong more often. If a model cannot use tools, it gets the console and the main settings at once and can only explain.
 - Only text files up to 512 KB can be changed. Of larger logs it reads the end.
 - One answer may take 170 seconds, and the service may be silent for 75 of them. It runs in the request and not in the panel's queue: most panels have one worker there,
