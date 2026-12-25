@@ -20,7 +20,10 @@ final class HelperProvider extends ExtensionProvider
     {
         $this->loadExtensionTranslations();
         $this->registerPermissions((string) trans('ext-helper::server.rights'), ['ask' => (string) trans('ext-helper::server.right_ask')]);
-        $this->registerApiRoutes();
+        // Only for our own addresses: routes nobody asks for make every page of the panel slower.
+        if (OwnRoutes::needed($this->id())) {
+            $this->registerApiRoutes();
+        }
         $this->registerCommands([CleanCommand::class]);
         $this->registerSchedule(fn (Schedule $schedule) => $schedule->command('helper:clean')->dailyAt('04:20')->withoutOverlapping(60)->runInBackground());
 

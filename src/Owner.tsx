@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, type FormEvent, type ReactNode, useContext, useEffect, useId, useState } from 'react';
 import { findServers, getState, saveState, type Settings, type State, test, type Tested } from './api';
 import { useWords } from './words';
+import { sure } from './step';
 
 const services = ['anthropic', 'openai', 'ollama'] as const;
 const KEY = ['helper', 'owner'];
@@ -102,7 +103,7 @@ function Form({ state }: { state: State }) {
     const saved = state.settings;
     const wanted = { ...now, patterns: patterns.split('\n').map((one) => one.trim()).filter(Boolean) };
     const dirty = !same(wanted, saved) || key !== '' || forget;
-    useNavigationBlocker(dirty, { message: t('leave') });
+    useNavigationBlocker(dirty, { confirm: sure(t('leave')) });
     const set = (some: Partial<Settings>) => {
         // The sentence goes when its field changes.
         if (wrong && wrong.field in some) setWrong(null);

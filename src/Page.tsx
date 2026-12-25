@@ -1,9 +1,10 @@
-import { Button, Card, Checkbox, Dialog, httpErrorToHuman, PageHeading, PanelLink, ServerContentBlock, Spinner, toast, useCurrentServerRequired, useCurrentUser, useServerResources } from '@pterodactyl/sdk';
+import { Button, Card, Checkbox, Dialog, httpErrorToHuman, PageHeading, PanelLink, ServerContentBlock, Spinner, toast, useCurrentServerRequired, useCurrentUser, useServerResources, useNavigationBlocker } from '@pterodactyl/sdk';
 import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import Answer from './Answer';
 import { type About, ask, type Kind, type Message, refresh, remove, type Step, stop, useAbout, useTalk } from './api';
 import Suggestion from './Suggestion';
 import { barred, useWords } from './words';
+import { useAddress, sure } from './step';
 
 export default function Page() {
     const { uuid } = useCurrentServerRequired().attributes;
@@ -67,10 +68,15 @@ const kept = {
 
 function Talks({ uuid, about }: { uuid: string; about: About }) {
     const { t, locale } = useWords();
-    const [open, setOpen] = useState<number | null>(() => {
-        const last = kept.get(uuid);
-        return about.talks.some((one) => one.id === last) ? last : null;
+    const [asked, go] = useAddress('talk');
+    const [last] = useState(() => {
+        const one = kept.get(uuid);
+        return about.talks.some(({ id }) => id === one) ? one : null;
     });
+    // One that has just begun is not in the list yet.
+    const [begun, setBegun] = useState<number | null>(null);
+    const known = (id: number) => id === begun || about.talks.some((one) => one.id === id);
+    const open = !asked ? last : known(Number(asked)) ? Number(asked) : null;
     const [listed, setListed] = useState(false);
     const [streaming, setStreaming] = useState(false);
     const [waiting, setWaiting] = useState<string | null>(null);
@@ -78,6 +84,10 @@ function Talks({ uuid, about }: { uuid: string; about: About }) {
     const [deleting, setDeleting] = useState(false);
     const alive = useRef(true);
     const now = useRef(open);
+    // The back button changes the conversation as well.
+    useEffect(() => {
+        now.current = open;
+    }, [open]);
     const { data: talk, error, isFetching, refetch } = useTalk(uuid, open, streaming);
     useEffect(() => {
         alive.current = true;
@@ -85,7 +95,8 @@ function Talks({ uuid, about }: { uuid: string; about: About }) {
     }, []);
     const pick = (id: number | null) => {
         now.current = id;
-        setOpen(id);
+        setBegun(id);
+        go(id === null ? 'new' : String(id));
         setListed(false);
         kept.set(uuid, id);
     };
@@ -300,6 +311,8 @@ function Composer({ uuid, about, first, busy, onSend, onStop }: ComposerProps) {
     const { t } = useWords();
     const id = useId();
     const [text, setText] = useState('');
+    // What is typed stays while one looks at another conversation.
+    useNavigationBlocker(text.trim() !== '', { confirm: ({ current, next }) => current.pathname === next.pathname || sure(t('leave'))() });
     const [without, setWithout] = useState<Kind[]>([]);
     const field = useRef<HTMLTextAreaElement>(null);
     const { data: state } = useServerResources(uuid, (one) => one.attributes.current_state);
