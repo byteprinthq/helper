@@ -20,7 +20,7 @@ export interface About {
     talks: TalkRow[];
 }
 export interface Step {
-    what: 'barred' | 'state' | 'console' | 'startup' | 'files' | 'file';
+    what: 'barred' | 'state' | 'logs' | 'console' | 'startup' | 'files' | 'file';
     name?: string;
     no?: string;
 }
@@ -30,6 +30,8 @@ export interface Message {
     text: string;
     steps: Step[];
     state: 'writing' | 'done' | 'stopped' | 'failed';
+    /** Whether it can be shown what went to the service. */
+    sent: boolean;
     problem: string | null;
     reason: string | null;
     at: string;
@@ -40,6 +42,9 @@ export interface Hunk {
     line: number;
     before: Drawn[];
     after: Drawn[];
+    /** Lines around it that stay as they are. */
+    above: Drawn[];
+    below: Drawn[];
 }
 export interface Proposal {
     id: number;
@@ -55,6 +60,18 @@ export interface Proposal {
     can: boolean;
     undo: boolean;
     ran_at: string | null;
+}
+/** What went to the service, or would go. */
+export interface Sent {
+    model: string;
+    tools: string[];
+    parts: { who: 'rules' | 'person' | 'model' | 'looks'; text: string }[];
+}
+/** Something the extension Logs found. */
+export interface Finding {
+    id: string;
+    title: string;
+    level: string;
 }
 export interface Talk {
     id: number;
@@ -80,6 +97,11 @@ export const useTalk = (uuid: string, id: number | null, streaming: boolean) =>
         refetchInterval: ({ state }) => (!streaming && state.data?.messages.some((one) => one.state === 'writing') ? 1200 : false),
     });
 
+export const useFinding = (uuid: string, id: string) =>
+    useQuery({ queryKey: ['helper', uuid, 'finding', id], queryFn: async () => (await http.get<{ found: Finding | null }>(`${base(uuid)}/finding`, { params: { id } })).data.found, enabled: id !== '', retry: false, staleTime: 60_000 });
+export const sentWith = async (uuid: string, message: number) => (await http.get<Sent>(`${base(uuid)}/messages/${message}/sent`)).data;
+export const wouldSend = async (uuid: string, talk: number | null, text: string, looks: Kind[], logs: string | null) => (await http.post<Sent>(`${base(uuid)}/preview`, { text, talk, looks, logs }, { timeout: 60_000 })).data;
+
 export const refresh = (uuid: string) => queryClient.invalidateQueries({ queryKey: aboutKey(uuid) });
 const change = (uuid: string, id: number, how: (talk: Talk) => Talk) => queryClient.setQueryData<Talk>(talkKey(uuid, id), (talk) => talk && how(talk));
 
@@ -96,7 +118,7 @@ interface Line {
 }
 
 /** Sends a question and puts what comes back into the talk, piece by piece. Resolves when the answer is whole or the connection is gone. */
-export async function ask(uuid: string, talk: number | null, text: string, looks: Kind[], onTalk: (id: number) => void): Promise<void> {
+export async function ask(uuid: string, talk: number | null, text: string, looks: Kind[], logs: string | null, onTalk: (id: number) => void): Promise<void> {
     let done = 0;
     let id = 0;
     let answer = 0;
@@ -142,7 +164,7 @@ export async function ask(uuid: string, talk: number | null, text: string, looks
         flush();
     };
     try {
-        const { data } = await http.post<string>(`${base(uuid)}/ask`, { text, talk, looks }, {
+        const { data } = await http.post<string>(`${base(uuid)}/ask`, { text, talk, looks, logs }, {
             timeout: 0,
             responseType: 'text',
             transformResponse: [(all: unknown) => all],
@@ -196,17 +218,31 @@ export interface Settings {
     per_month: number;
     at_once: number;
     keep_days: number;
+    /** Decimals with a point, as they are typed. */
+    price_in: string;
+    price_out: string;
+    currency: string;
+    tokens_person: number;
+    cost_person: string;
 }
 export interface Use {
     questions: number;
     in: number;
     out: number;
+    cost: number;
+}
+export interface Person {
+    /** Null when the account is gone. */
+    name: string | null;
+    today: Use;
+    month: Use;
 }
 export interface State {
     settings: Settings;
     key: boolean;
     ready: boolean;
     use: { today: Use; month: Use };
+    people: Person[];
 }
 export interface Tested {
     fine: boolean;

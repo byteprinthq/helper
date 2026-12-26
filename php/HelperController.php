@@ -41,14 +41,53 @@ final class HelperController
         return new JsonResponse($this->talk($this->find($user, $server, $talk), $user, $server));
     }
 
+    /** What Logs found, for somebody who comes from there. Only asked for then. */
+    public function finding(Request $request, Server $server): JsonResponse
+    {
+        [$user, $closed] = $this->who($request, $server);
+        $this->open($closed);
+        $asked = $request->validate(['id' => ['required', 'string', 'max:64']]);
+        $look = new Look($server, $user, Rules::looks($user, $server), new Cleaner(Cleaner::secrets($server)));
+        $found = array_find(Finding::of($server, $user, $look), fn (array $one): bool => $one['id'] === $asked['id']);
+
+        // Inside a word of its own: a bare null would arrive as {}.
+        return new JsonResponse(['found' => $found === null ? null : ['id' => $found['id'], 'title' => $found['title'], 'level' => $found['level']]]);
+    }
+
+    /** The text that would go to the service. Nothing goes, and nothing is counted. */
+    public function preview(Request $request, Server $server): JsonResponse
+    {
+        [$user, $closed] = $this->who($request, $server);
+        $this->open($closed);
+        [$text, $looks, $talk, $about] = $this->asked($request, $user, $server, false);
+        $talk ??= new Talk;
+
+        return new JsonResponse((new Answer($talk, new Message, $server, $user, static function (): void {}))->preview($text, $looks, $about));
+    }
+
+    /** What went to the service for one answer of this person. */
+    public function sent(Request $request, Server $server, int $message): JsonResponse
+    {
+        [$user] = $this->who($request, $server);
+        $found = Message::query()->whereKey($message)->whereIn('talk_id', $this->mine($user, $server)->select('id'))->first() ?? throw new Trouble('gone', 404);
+
+        return new JsonResponse($found->sent ?? throw new Trouble('gone', 404));
+    }
+
+    /** @return array{string, list<string>, Talk|null, string|null} */
+    private function asked(Request $request, User $user, Server $server, bool $needed): array
+    {
+        $asked = $request->validate(['text' => [$needed ? 'required' : 'nullable', 'string', 'max:4000'], 'talk' => ['nullable', 'integer'], 'looks' => ['present', 'array', 'max:3'], 'looks.*' => ['string', 'in:console,files,startup'], 'logs' => ['nullable', 'string', 'max:64']]);
+
+        return [(string) ($asked['text'] ?? ''), array_values(array_intersect($asked['looks'], Rules::looks($user, $server))), isset($asked['talk']) ? $this->find($user, $server, (int) $asked['talk']) : null, $asked['logs'] ?? null];
+    }
+
     /** The answer comes as it is written, one line of JSON each. The last line is `end`. It goes on when the page is closed; only "stop" ends it. */
     public function ask(Request $request, Server $server): StreamedResponse
     {
         [$user, $closed] = $this->who($request, $server);
         $this->open($closed);
-        $asked = $request->validate(['text' => ['required', 'string', 'max:4000'], 'talk' => ['nullable', 'integer'], 'looks' => ['present', 'array', 'max:3'], 'looks.*' => ['string', 'in:console,files,startup']]);
-        $talk = isset($asked['talk']) ? $this->find($user, $server, (int) $asked['talk']) : null;
-        $looks = array_values(array_intersect($asked['looks'], Rules::looks($user, $server)));
+        [$text, $looks, $talk, $about] = $this->asked($request, $user, $server, true);
 
         // One question at a time for each person, and only so many at once that the panel has people left for other work.
         $mine = Cache::lock("helper:person:$user->id", 200);
@@ -65,8 +104,8 @@ final class HelperController
                 throw new Trouble('busy', 429);
             }
             Count::take($user->id, $server->id, Rules::perServer($server));
-            $talk ??= Talk::query()->create(['server_id' => $server->id, 'user_id' => $user->id, 'title' => mb_strimwidth(trim(preg_replace('~[\p{C}\s]+~u', ' ', $asked['text']) ?? ''), 0, 80, '...')]);
-            $question = $talk->messages()->create(['who' => 'person', 'text' => $asked['text'], 'state' => 'done']);
+            $talk ??= Talk::query()->create(['server_id' => $server->id, 'user_id' => $user->id, 'title' => mb_strimwidth(trim(preg_replace('~[\p{C}\s]+~u', ' ', $text) ?? ''), 0, 80, '...')]);
+            $question = $talk->messages()->create(['who' => 'person', 'text' => $text, 'state' => 'done']);
             $answer = $talk->messages()->create(['who' => 'model', 'text' => '', 'steps' => [], 'state' => 'writing']);
             $talk->touch();
         } catch (\Throwable $problem) {
@@ -75,7 +114,7 @@ final class HelperController
             throw $problem;
         }
 
-        return new StreamedResponse(function () use ($talk, $question, $answer, $server, $user, $asked, $looks, $mine, $slot): void {
+        return new StreamedResponse(function () use ($talk, $question, $answer, $server, $user, $text, $about, $looks, $mine, $slot): void {
             ignore_user_abort(true);
             set_time_limit(230);
             $emit = function (?array $line): void {
@@ -90,7 +129,7 @@ final class HelperController
             };
             try {
                 $emit(['talk' => ['id' => $talk->id, 'title' => $talk->title, 'at' => $talk->updated_at?->toIso8601ZuluString()], 'question' => $question->shown(), 'answer' => $answer->shown()]);
-                (new Answer($talk, $answer, $server, $user, $emit))->write($asked['text'], $looks);
+                (new Answer($talk, $answer, $server, $user, $emit))->write($text, $looks, $about);
             } finally {
                 $mine->release();
                 $slot->release();
@@ -188,7 +227,8 @@ final class HelperController
     /** @return array<string, mixed> */
     private function talk(Talk $talk, User $user, Server $server): array
     {
-        return ['id' => $talk->id, 'title' => $talk->title, 'messages' => $talk->messages()->get()->map(fn (Message $one): array => $one->shown()),
+        return ['id' => $talk->id, 'title' => $talk->title, // What was sent can be large and is asked for by its own press.
+            'messages' => $talk->messages()->select(['id', 'talk_id', 'who', 'text', 'steps', 'state', 'problem', 'created_at', 'updated_at'])->selectRaw('sent is not null as has_sent')->get()->map(fn (Message $one): array => $one->shown()),
             'proposals' => $talk->proposals()->get()->map(fn (Proposal $one): array => $one->shown($user, $server))];
     }
 

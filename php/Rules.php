@@ -23,6 +23,8 @@ final class Rules
         'console' => true, 'files' => true, 'startup' => true, 'changes' => true,
         'patterns' => ['*.properties', '*.yml', '*.yaml', '*.json', '*.json5', '*.toml', '*.cfg', '*.conf', '*.config', '*.ini', '*.xml', '*.txt', '*.log'],
         'per_person' => 30, 'per_server' => 60, 'per_day' => 300, 'per_month' => 3000, 'at_once' => 2, 'keep_days' => 30,
+        // What the service asks for a million tokens. We know no prices: the owner enters them. 0: no such limit.
+        'price_in' => '0', 'price_out' => '0', 'currency' => 'USD', 'tokens_person' => 0, 'cost_person' => '0',
     ];
 
     public static function get(string $key): mixed
@@ -33,6 +35,12 @@ final class Rules
     public static function number(string $key): int
     {
         return max(1, (int) self::get($key));
+    }
+
+    /** A price or a sum of money, never below nothing. */
+    public static function money(string $key): float
+    {
+        return max(0.0, (float) self::get($key));
     }
 
     public static function key(): string

@@ -34,10 +34,16 @@ final class Answer
 
     private bool $stop = false;
 
+    /** Letters of the last request, for services that do not count. */
+    private int $letters = 0;
+
     /** @var list<array<string, mixed>> */
     private array $steps = [];
 
     private string $text = '';
+
+    /** Only to show what would be sent. Nothing is asked, kept or counted. */
+    private bool $dry = false;
 
     /** @param Closure(array<string, mixed>|null): void $emit one line for the page; null only keeps the connection open */
     public function __construct(private readonly Talk $talk, private readonly Message $message, private readonly Server $server, private readonly User $user, private readonly Closure $emit) {}
@@ -47,8 +53,27 @@ final class Answer
         return "helper:stop:$message";
     }
 
-    /** @param list<string> $looks what the person lets it look at */
-    public function write(string $question, array $looks): void
+    /**
+     * What would go to the service with this question, before anything goes.
+     *
+     * @param  list<string>  $looks
+     * @return array<string, mixed>
+     */
+    public function preview(string $question, array $looks, ?string $about): array
+    {
+        $this->dry = true;
+        $cleaner = new Cleaner(Cleaner::secrets($this->server));
+        $look = new Look($this->server, $this->user, $looks, $cleaner);
+        $own = Rules::get('service') === 'ollama';
+        $tools = new Tools($look, $cleaner, $this->message, $this->room($own), $this->step(...), $this->propose(...));
+        $without = Cache::get($this->toolless()) === true;
+        $conversation = [...$this->history($cleaner, $own ? 4 : self::HISTORY), ['who' => 'person', 'text' => $this->question($question, $tools, $look, $cleaner, $without, $about)]];
+
+        return $this->record($this->system($look, $tools, $without), $conversation, $without ? [] : $tools->all());
+    }
+
+    /** @param list<string> $looks what the person lets it look at; `$about` is the finding of Logs the question is about */
+    public function write(string $question, array $looks, ?string $about = null): void
     {
         $this->until = microtime(true) + self::SECONDS;
         $in = $out = 0;
@@ -57,18 +82,16 @@ final class Answer
             $cleaner = new Cleaner(Cleaner::secrets($this->server));
             $look = new Look($this->server, $this->user, $looks, $cleaner);
             $own = Rules::get('service') === 'ollama';
-            // A small window of a model on the own machine is full soon. About two and a half letters are one token.
-            $room = $own ? (int) (Rules::number('context') * 1.2) : 120_000;
-            $tools = new Tools($look, $cleaner, $this->message, $room, $this->step(...), $this->propose(...));
+            $tools = new Tools($look, $cleaner, $this->message, $this->room($own), $this->step(...), $this->propose(...));
             $without = Cache::get($this->toolless()) === true;
             for ($round = 0; ; $round++) {
                 if ($round === 0) {
-                    $conversation = [...$this->history($cleaner, $own ? 4 : self::HISTORY), ['who' => 'person', 'text' => $this->question($question, $tools, $look, $cleaner, $without)]];
+                    $conversation = [...$this->history($cleaner, $own ? 4 : self::HISTORY), ['who' => 'person', 'text' => $this->question($question, $tools, $look, $cleaner, $without, $about)]];
                 }
                 // The tools follow what is allowed right now. The rules stay as they were at the first request: what a model thought is bound to them.
                 $look->still();
                 $all = $without ? [] : $tools->all();
-                $system = $round > 0 ? $system : Prompt::system($this->user->language, array_values(array_filter(['console', 'files', 'startup'], $look->may(...))), ! $without, $tools->cannot());
+                $system = $round > 0 ? $system : $this->system($look, $tools, $without);
                 try {
                     $turn = $this->ask($system, $conversation, $all);
                 } catch (Trouble $no) {
@@ -81,8 +104,10 @@ final class Answer
 
                     continue;
                 }
-                $in += $turn->in;
-                $out += $turn->out;
+                // Some services do not say what they used. Then it is guessed, so that a limit is one there, too: about three letters are one token.
+                $silent = $turn->in + $turn->out === 0;
+                $in += $silent ? intdiv($this->letters, 3) : $turn->in;
+                $out += $silent ? intdiv(strlen($turn->text) + strlen((string) json_encode($turn->calls)), 3) : $turn->out;
                 if ($turn->stopped) {
                     break;
                 }
@@ -91,6 +116,11 @@ final class Answer
                     break;
                 }
                 if ($turn->calls === []) {
+                    break;
+                }
+                // One answer asks several times. The limit holds in the middle of it, too.
+                if (Count::spent($this->user->id, $in, $out)) {
+                    $problem = 'limit_cost';
                     break;
                 }
                 if ($round >= self::ROUNDS) {
@@ -124,9 +154,11 @@ final class Answer
         }
         $this->stop = $this->stop || Cache::pull(self::stopKey($this->message->id)) !== null;
         $this->message->forceFill(['text' => rtrim($this->text), 'steps' => $this->steps, 'state' => $problem !== null ? 'failed' : ($this->stop ? 'stopped' : 'done'), 'problem' => $problem])->save();
-        Count::add($this->user->id, $this->server->id, 0, $in, $out);
+        // The day of the question, also when the answer ends after midnight.
+        $day = $this->message->created_at?->toDateString();
+        Count::add($this->user->id, $this->server->id, 0, $in, $out, $day);
         if ($problem !== null && $this->text === '' && $out === 0) {
-            Count::back($this->user->id, $this->server->id);
+            Count::back($this->user->id, $this->server->id, $day);
         }
         ($this->emit)(['end' => $this->message->shown(), 'left' => Count::left($this->user->id, $this->server->id, Rules::perServer($this->server)), 'limit' => Count::said($this->user->id, $this->server->id, Rules::perServer($this->server))]);
     }
@@ -139,7 +171,44 @@ final class Answer
             throw new Trouble('too_slow', 504);
         }
 
+        $sent = $this->record($system, $conversation, $tools);
+        $this->letters = array_sum(array_map(fn (array $part): int => strlen($part['text']), $sent['parts']));
+        // Kept before it goes, so that it is there also when nothing comes back.
+        $this->message->forceFill(['sent' => $sent])->save();
+
         return Rules::service()->ask($system, $conversation, $tools, $left, $this->say(...), $this->on(...));
+    }
+
+    /** A small window of a model on the own machine is full soon. About two and a half letters are one token. */
+    private function room(bool $own): int
+    {
+        return $own ? (int) (Rules::number('context') * 1.2) : 120_000;
+    }
+
+    private function system(Look $look, Tools $tools, bool $without): string
+    {
+        return Prompt::system($this->user->language, array_values(array_filter(['console', 'files', 'startup'], $look->may(...))), ! $without, $tools->cannot());
+    }
+
+    /**
+     * Every text of a request, in the words in which it goes.
+     *
+     * @param  list<array<string, mixed>>  $conversation
+     * @param  list<array<string, mixed>>  $tools
+     * @return array{model: string, tools: list<string>, parts: list<array{who: string, text: string}>}
+     */
+    private function record(string $system, array $conversation, array $tools): array
+    {
+        $parts = [['who' => 'rules', 'text' => $system]];
+        foreach ($conversation as $one) {
+            foreach ($one['who'] === 'looks' ? $one['results'] : [$one] as $part) {
+                if (trim((string) $part['text']) !== '') {
+                    $parts[] = ['who' => $one['who'], 'text' => (string) $part['text']];
+                }
+            }
+        }
+
+        return ['model' => (string) Rules::get('model'), 'tools' => array_column($tools, 'name'), 'parts' => $parts];
     }
 
     private function toolless(): string
@@ -148,7 +217,7 @@ final class Answer
     }
 
     /** The question with what is always worth a look. */
-    private function question(string $question, Tools $tools, Look $look, Cleaner $cleaner, bool $all): string
+    private function question(string $question, Tools $tools, Look $look, Cleaner $cleaner, bool $all, ?string $about): string
     {
         $parts = [$tools->wrap('state', $look->state())];
         $before = $this->talk->proposals()->get()->map(fn (Proposal $one): string => $one->kind.' '.($one->data['path'] ?? $one->data['command'] ?? $one->data['signal']).': '
@@ -156,7 +225,12 @@ final class Answer
         if ($before !== '') {
             $parts[] = $tools->wrap('earlier proposals', $cleaner->clean($before));
         }
-        $this->steps === [] && $tools->tell('state');
+        $first = $this->steps === [];
+        $first && $tools->tell('state');
+        if (($found = Finding::of($this->server, $this->user, $look)) !== []) {
+            $parts[] = $tools->wrap('known problems', $cleaner->clean(Finding::text($found, $about)));
+            $first && $tools->tell('logs');
+        }
         if ($all) {
             foreach (['console' => 'read_console', 'startup' => 'read_startup'] as $what => $name) {
                 if ($look->may($what)) {
@@ -179,8 +253,8 @@ final class Answer
     /** @return list<array{who: string, text: string}> earlier questions with their answers, only what was said */
     private function history(Cleaner $cleaner, int $most): array
     {
-        $all = $this->talk->messages()->where('id', '<', $this->message->id)->get()->all();
-        array_pop($all);   // the question itself
+        $all = $this->talk->messages()->select(['id', 'talk_id', 'who', 'text'])->when(! $this->dry, fn ($query) => $query->where('id', '<', $this->message->id))->get()->all();
+        $this->dry || array_pop($all);   // the question itself
         $pairs = [];
         for ($n = 0; $n + 1 < count($all); $n++) {
             [$one, $two] = [$all[$n], $all[$n + 1]];
@@ -205,6 +279,9 @@ final class Answer
     /** @param array<string, mixed> $step */
     private function step(array $step): void
     {
+        if ($this->dry) {
+            return;
+        }
         $this->steps[] = $step;
         ($this->emit)(['step' => $step]);
         $this->saved = 0;

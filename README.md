@@ -14,6 +14,8 @@ Made by [Zrzur](https://zrzur.com), part of [Byteprint](https://github.com/bytep
 - **Nothing happens by itself.** It can propose changed lines in a file, one command, a start or a restart. The press runs with the rights of the person,
   the panel checks everything again, a copy of the file is kept, "Undo" brings it back, and it is written into the activity log.
 - **Private things are covered first.** Passwords, tokens, keys, IP addresses and e-mail addresses are replaced before anything leaves the panel. When it is not clear where a password ends, the rest of its line is covered.
+- **You see what is sent.** Before the question, and below every answer: word for word what the service got.
+- **You decide what it may cost.** A limit in tokens or money per person and day, and a list of who used how much.
 
 ## Every feature in pictures
 
@@ -27,11 +29,31 @@ Ask in your own words or press a ready question. You choose what it may look at,
 
 It says what it looked at, what is wrong and what to do. The picture at the top shows such an answer.
 
+### Start from what Logs found
+
+With [Logs](https://github.com/byteprinthq/logs) 1.1 or newer, **Ask the helper about it** beside a problem brings you here with the problem already in your question. You need not explain it.
+
+![A question that starts with the problem Logs found](art/finding.webp)
+
 ### Press, or undo
 
-A change shows the line before and after. It happens only when you press, and a change to a file can be undone.
+A change shows the lines before and after, with the lines around them, and marks the piece that becomes different. It happens only when you press, and a change to a file
+can be undone. If somebody changed the file since, it says so and leaves the file alone.
 
 ![A file change that was made, with a button to undo it, and a start that waits](art/repair.webp)
+
+### See what was sent
+
+Every answer has **What was sent**: the rules for the model, your question with the state of the server, and everything it looked at, as the service got it. **See what is sent** shows
+the same before you ask.
+
+![What was sent for an answer, with the password and the address covered](art/sent.webp)
+
+### Know what it costs, as the owner of the panel
+
+Enter the prices of your service, and see today, this month and every person. Limit what one person may use in a day.
+
+![Use of today and this month by person, prices and limits](art/cost.webp)
 
 ### Connect a service, as the owner of the panel
 
@@ -56,6 +78,7 @@ As long as the helper is off: nothing. When it is on, each question sends to the
 - the question, and the last questions and answers of the same conversation,
 - the state of the server: name of its egg, limits, port, power, use of memory, disk and processor, the size of its log,
 - what the helper looked at for this answer: the last lines of the console, names of files, pieces of files you allowed, the start settings,
+- with Logs: up to five problems its rules found, each with the line of the log,
 - your own sentences, and the language of the person.
 
 The helper never adds the name of the person or the server, e-mail addresses, sign-ins, the changes people made with the button, or anything of another server.
@@ -84,10 +107,12 @@ There are no other calls. No statistics, nothing to us, no pictures or fonts fro
 | Answer in the person's language | on | Otherwise in English |
 | Your own sentences | empty | Sent with every question, so no secrets |
 | Limits | 30 for each person, 60 for each server, 300 for the panel a day, 3,000 a month | Counted in questions. One question can need up to nine requests |
+| Prices for a million tokens, currency | 0, USD | From the price list of your service. Without them the page shows tokens and no money |
+| Most tokens, most cost per person and day | 0 | 0 means no limit. An answer that reaches it ends there |
 | Answers at the same time | 2 | At most 4. Each one keeps a PHP process of the panel busy, up to three minutes. The usual setting of PHP is five, the panel image has nine |
 | Delete conversations after | 30 days | Counted from the last question |
 
-The page also counts questions and tokens of today and this month. What that costs stands in the account at your service. Set a limit there, too.
+The page also counts questions and tokens of today and this month. With the prices it also counts money. What it really costs stands in the account at your service. Set a limit there, too.
 
 ## With Plans
 
@@ -126,14 +151,23 @@ as marked material, but no model is safe from being talked into something. So th
 - An address in an answer stands there in full. It opens at once only when it is a plain page; when it could carry something out, the page asks first.
 - Commands that give somebody power, change who may join, or change the world, settings that weaken a check, new internet addresses and restarts carry a warning.
 
+Text inside a line Logs found is material like every other. `tests/panel/more.php` tries that.
+
 `tests/panel/steer.php` tries this with 28 texts and a pretended model that obeys every one of them. **Read a proposal before you press.** A wrong answer that looks right is still possible.
 
 ## Limits
 
 - **Tried only against a pretended service** (`tests/service.php`) that speaks all three formats, made from their public descriptions. No real key was used, and neither
   Anthropic, nor an OpenAI service, nor Ollama has answered it yet. Press "Test the connection" before you let people in.
+- So it is not known how good the answers of a real model are, whether a real service refuses something the pretended one accepts, and how its limits, waits and prices behave.
+  The pretended one was also slow, silent, broken off, wrong and hostile; real ones find other ways.
 - Tried with a pretended game server, not with a real Minecraft server.
+- The cost is an estimate: tokens the service reports, times the prices you entered. A cheaper price for repeated text is not known to it. Where a service reports no tokens, three letters count as one.
+  A limit is looked at between two requests, so the last one may go over it.
+- "What was sent" is kept encrypted with the conversation and deleted with it. Answers from before 1.1 have none.
 - Covering knows the usual shapes of secrets and the values the panel knows for this server. A secret in a shape nobody knows is sent. Names that stand in the console text or in a file, such as those of players, of the server or of a person, are sent, too.
+  An IP address written as one long number or with commas is only covered where the word address or IP stands before it.
+- While a backup is being made, or another of our extensions changes something on the server, a press waits and says so.
 - A small model on your own machine can be slow, may not know how to look at files, and is wrong more often. If a model cannot use tools, it gets the console and the main settings at once and can only explain.
 - Only text files up to 512 KB can be changed. Of larger logs it reads the end.
 - One answer may take 170 seconds, and the service may be silent for 75 of them. It runs in the request and not in the panel's queue: most panels have one worker there,

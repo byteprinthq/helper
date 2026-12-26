@@ -56,7 +56,7 @@ $is('a wrong number with a text that is there twice', 'no', $no(fn () => $do([$e
 $is('the right one of two', str_replace("20\r\nend", "5\r\nend", $file), $do([$edit(5, 'max-players=20', 'max-players=5')]));
 $is('a text that is not there', 'no', $no(fn () => $do([$edit(1, 'motd=Ho', 'motd=X')])));
 $is('a line more', str_replace("Hi\r\n", "Hi\r\npvp=true\r\n", $file), $do([$edit(1, 'motd=Hi', "motd=Hi\npvp=true")]));
-$is('only the new line is shown', [['line' => 2, 'before' => [], 'after' => ['pvp=true']]], $make([$edit(1, 'motd=Hi', "motd=Hi\npvp=true")])['hunks']);
+$is('only the new line is shown', [['line' => 2, 'before' => [], 'after' => ['pvp=true'], 'above' => ['motd=Hi'], 'below' => ['server-ip=[address 1]', 'rcon.password=[password 1]']]], $make([$edit(1, 'motd=Hi', "motd=Hi\npvp=true")])['hunks']);
 $is('a line less', str_replace("motd=Hi\r\n", '', $file), $do([$edit(1, 'motd=Hi', '')]));
 $is('the last line', str_replace('end=1', 'end=2', $file), $do([$edit(6, 'end=1', 'end=2')]));
 $is('the same line twice', 'no', $no(fn () => $do([$edit(1, 'motd=Hi', 'motd=A'), $edit(1, 'motd=Hi', 'motd=B')])));

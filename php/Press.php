@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Helper;
 
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Pterodactyl\Contracts\Files\WritesFileContents;
 use Pterodactyl\Contracts\Servers\SendsServerCommands;
 use Pterodactyl\Contracts\Servers\SendsServerPower;
@@ -70,11 +70,16 @@ final readonly class Press
     {
         $find = fn (): Proposal => Proposal::query()->where('server_id', $this->server->id)->where('user_id', $this->user->id)->find($id) ?? throw new Trouble('gone', 404);
         Rules::need($this->user, $this->server, ...$find()->needs());
-        $lock = Cache::lock("helper:press:{$this->server->id}", 60);
-        if (! $lock->block(10)) {
+        $lock = Others::lock($this->server);
+        try {
+            $lock->block(10);
+        } catch (LockTimeoutException) {
             throw new Trouble('press_busy', 409);
         }
         try {
+            if (Others::atWork($this->server)) {
+                throw new Trouble('press_busy', 409);
+            }
             $proposal = $find();
             $do($proposal);
 

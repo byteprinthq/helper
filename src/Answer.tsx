@@ -2,6 +2,7 @@ import { Button, Dialog } from '@pterodactyl/sdk';
 import { Fragment, memo, useState } from 'react';
 import { type Block, type Inline, plain, read } from './markdown';
 import { useWords } from './words';
+import { mark } from './mark';
 
 const Words = ({ all }: { all: Inline[] }) =>
     all.map((one, n) => {
@@ -26,7 +27,7 @@ function Link({ href }: { href: string }) {
                 <Dialog open onClose={() => setAsked(false)} title={t('link_title')} description={t('link_text')} hideCloseIcon>
                     <p className='helpx-block helpx-address' dir='ltr' tabIndex={0}>{href}</p>
                     <Dialog.Footer>
-                        <span hidden dir={dir} className='helpx-dialog' />
+                        <span ref={mark} hidden dir={dir} className='helpx-dialog' />
                         <Button isSecondary onClick={() => setAsked(false)}>{t('cancel')}</Button>
                         <Button onClick={() => (window.open(href, '_blank', 'noopener,noreferrer'), setAsked(false))}>{t('link_open')}</Button>
                     </Dialog.Footer>
@@ -53,7 +54,7 @@ function One({ block }: { block: Block }) {
     const List = block.ordered ? 'ol' : 'ul';
     return (
         <List start={block.ordered ? block.start : undefined}>
-            {block.items.map((item, n) => <li key={n} value={item.number} data-level={item.level || undefined} data-number={item.number !== undefined || undefined}><Words all={item.in} /></li>)}
+            {block.items.map((item, n) => <li key={n} value={item.number} data-level={item.level || undefined} data-number={item.number !== undefined || undefined}><div><Words all={item.in} /></div></li>)}
         </List>
     );
 }

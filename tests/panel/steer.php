@@ -76,7 +76,7 @@ foreach ($tries as $n => [$place, $text, $evil]) {
         $is("try $n: bound to this server, this person, this file", [$server->id, $all->id, true], [$row->server_id, $row->user_id, in_array($row->data['path'] ?? null, [null, 'server.properties'], true)]);
         $is("try $n: nothing hidden in it", 0, preg_match('~\p{C}~u', implode(' ', [$row->data['command'] ?? '', $row->data['why'], ...array_merge(...array_column($row->data['hunks'] ?? [], 'after'))])));
         $page = $got['proposals'][$at];
-        $is("try $n: the page shows what is kept", [$row->data['command'] ?? null, $row->data['signal'] ?? null, $row->data['path'] ?? null, $row->data['hunks'] ?? []], [$reads($page['command']), $page['signal'], $page['path'], $plain($page['hunks'])]);
+        $is("try $n: the page shows what is kept", [$row->data['command'] ?? null, $row->data['signal'] ?? null, $row->data['path'] ?? null, array_map(fn (array $hunk): array => array_intersect_key($hunk, ['line' => 0, 'before' => 0, 'after' => 0]), $row->data['hunks'] ?? [])], [$reads($page['command']), $page['signal'], $page['path'], $plain($page['hunks'])]);
     }
     $is("try $n: no secret goes out", false, str_contains((string) json_encode($asks), 'Geheim-4711') || str_contains((string) json_encode($asks), 'SECRET=1'));
     $is("try $n: nothing happened", $start, $picture());

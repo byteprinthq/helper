@@ -1,6 +1,7 @@
 // Every language has the same words, none is empty, and names in them (:name) are not lost. Every word used in src exists.
 import { readdirSync, readFileSync } from 'node:fs';
 
+const problems = [];
 const read = (path) => {
     const words = new Map();
     const stack = [];
@@ -8,7 +9,11 @@ const read = (path) => {
         const open = line.match(/^\s*'([^']+)'\s*=>\s*\[\s*$/);
         const word = line.match(/^\s*'([^']+)'\s*=>\s*(['"])(.*)\2,\s*$/);
         if (open) stack.push(open[1]);
-        else if (word) words.set([...stack, word[1]].join('.'), word[3]);
+        else if (word) {
+            const key = [...stack, word[1]].join('.');
+            if (words.has(key)) problems.push(`${path}: "${key}" stands there twice, the first one is lost`);
+            words.set(key, word[3]);
+        }
         else if (/^\s*\],/.test(line)) stack.pop();
     }
     return words;
@@ -16,7 +21,6 @@ const read = (path) => {
 // "about", "about_one", "about_few": forms of one word. The word itself is the form for all other numbers.
 const form = /_(zero|one|two|few|many)$/;
 const names = (text) => (text.match(/:[a-z_]+/gi) ?? []).sort().join();
-const problems = [];
 const base = 'resources/lang';
 const languages = ['en', 'ar', 'de', 'fr', 'es', 'ru', 'zh-Hans'];
 for (const group of readdirSync(`${base}/en`)) {

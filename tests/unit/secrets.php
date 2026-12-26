@@ -44,6 +44,18 @@ foreach (['203.0.113.9', 'Steve[/203.0.113.9:5555]', 'Steve203.0.113.9', '_203.0
 foreach (['2001:db8::7f3a', '[2001:db8::7f3a]:25565', 'Steve2001:db8::7f3a', '/2001:db8::7f3a:', '_2001:db8::7f3a_', '2001:db8:1:2:3:4:5:7f3a%eth0', 'x2001:db8:1:2:3:4:5:7f3ax'] as $text) {
     $is("address: $text", false, str_contains((new Cleaner)->clean($text), '7f3a'));
 }
+// Written so that programs do not see them, in links, with other digits, and in front of what else looks like a version.
+foreach (['203[.]0[.]113[.]9', '203.0.113[.]9', '203(.)0(.)113(.)9', '203[dot]0[dot]113[dot]9', '203 dot 0 dot 113 dot 9', '203 . 0 . 113 . 9', '203. 0. 113. 9', '203_0_113_9', '203|0|113|9', '203%2E0%2E113%2E9', '203&#46;0&#46;113&#46;9', '203\\.0\\.113\\.9', "203.\u{200B}0.113.9", '２０３.０.１１３.９', '٢٠٣.٠.١١٣.٩', '203。0。113。9',
+    '203.000.113.009', 'version 203.0.113.9', 'ip version: 203.0.113.9', 'v203.0.113.9', '203.0.113.9.25565', '203.0.113.9.jar', 'ban 203.0.113.*', '203.0.113.x', '0xcb.0x00.0x71.0x09', 'http://3405803785/', 'ip=3405803785', 'ip: 0xCB007109', 'ip = [203, 0, 113, 9]', 'address 0313.0.0161.011', '2001-db8--7f3a.ipv6-literal.net', '2001%3Adb8%3A%3A7f3a', '64:ff9b::cb00:7109'] as $text) {
+    $clean = (new Cleaner)->clean($text);
+    $is("disguised: $text", [1, 0], [substr_count($clean, '[address 1]'), preg_match('~113|7f3a|7109|3405|0161|１１３~u', $clean)]);
+}
+foreach (['1. 2. 3. 4. steps', '1_20_1_4', 'v5.1.1.0', '1.20.1.x', '0xC0000005', 'rgba(203, 0, 113, 9)', 'teleport 203 64 113 9', 'netmask 255.255.255.0', 'ip: 127.0.0.1', 'libssl.so.1.1.1.2', '05%3A10%3A20', 'password reset to continue', 'password set to expire', 'login attempt failed badly', 'token, value', 'Password for admin: '] as $text) {
+    $is("stays: $text", $text, (new Cleaner)->clean($text));
+}
+foreach (["password (rcon): $x", "Rcon password set to $x", "Temporary password for admin: $x", "admin password generated: $x", "smtp_pass,$x", "\"password\",\"$x\"", "mcrcon -H 1 -p $x list", "login somebody $x"] as $text) {
+    $is("said: $text", false, str_contains((new Cleaner)->clean($text), $x));
+}
 foreach (['me@example.org', 'xme@example.orgx', '<me@example.org>', 'mailto:me@example.org?x'] as $text) {
     $is("mail: $text", false, str_contains((new Cleaner)->clean($text), 'me@example'));
 }

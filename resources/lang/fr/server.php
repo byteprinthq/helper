@@ -62,4 +62,5 @@ return [
     'pattern' => '« :line » ne convient pas. Chaque ligne doit avoir un nom avec une extension, par exemple *.yml ou plugins/*.txt.',
     'test_fine' => 'Le service répond et peut regarder par lui-même (:seconds s).',
     'test_no_tools' => 'Le service répond (:seconds s), mais ce modèle n\'a pas utilisé l\'outil du test. Il peut peut-être seulement expliquer, pas lire des fichiers ni proposer des réparations.',
+    'limit_cost' => 'Vous avez utilisé ce qu’une personne peut utiliser en un jour. Vous pourrez poser d’autres questions demain.',
 ];

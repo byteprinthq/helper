@@ -4,7 +4,7 @@
 @import '@pterodactyl/sdk/theme.css';
 @source './**/*.{ts,tsx}';
 
-.helpx-page, .helpx-hint, [role='dialog']:has(.helpx-dialog) {
+.helpx-page, .helpx-hint, [role='dialog'][data-helper] {
     /* Text of the second rank. The panel's own quiet colour is too pale for small letters in some themes. */
     --helpx-quiet: color-mix(in srgb, var(--foreground) 86%, var(--card));
     --helpx-bad: oklch(from var(--foreground) calc(0.34 + l * 0.6) 0.15 27);
@@ -12,8 +12,8 @@
     --helpx-good: oklch(from var(--foreground) calc(0.34 + l * 0.6) 0.13 150);
 }
 .helpx-page { display: grid; gap: 16px; text-align: start; }
-.helpx-page :is(button, a, h1, h2, h3, h4, label, legend, th), .helpx-hint a, [role='dialog']:has(.helpx-dialog) :is(button, h2) { text-transform: none; letter-spacing: normal; }
-[role='dialog']:has(.helpx-dialog[dir='rtl']) { direction: rtl; text-align: start; }
+.helpx-page :is(button, a, h1, h2, h3, h4, label, legend, th), .helpx-hint a, [role='dialog'][data-helper] :is(button, h2) { text-transform: none; letter-spacing: normal; }
+[role='dialog'][data-helper][data-helper='rtl'] { direction: rtl; text-align: start; }
 .helpx-page p { overflow-wrap: anywhere; }
 .helpx-quiet, .helpx-page p[class*='text-foreground/'], .helpx-owner p[id$='-description'] { color: var(--helpx-quiet); }
 p.helpx-quiet { font-size: 14px; line-height: 1.5; }
@@ -70,8 +70,8 @@ button.helpx-link { display: inline; padding: 0; border: 0; background: none; fo
 .helpx-block { max-width: 100%; max-height: 420px; overflow: auto; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.6 var(--font-mono); text-align: start; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* The page decides on which side words begin; inside a line each language keeps its own order. */
-.helpx-answer :is(p, li, h3, th, td), .helpx-mine p, .helpx-why, .helpx-own-way { unicode-bidi: plaintext; text-align: left; }
-[dir='rtl'] :is(.helpx-answer :is(p, li, h3, th, td), .helpx-mine p, .helpx-why, .helpx-own-way) { text-align: right; }
+.helpx-answer :is(p, li > div, h3, th, td), .helpx-mine p, .helpx-why, .helpx-own-way { unicode-bidi: plaintext; text-align: left; }
+[dir='rtl'] :is(.helpx-answer :is(p, li > div, h3, th, td), .helpx-mine p, .helpx-why, .helpx-own-way) { text-align: right; }
 
 /* What it would do */
 .helpx-proposal { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; min-width: 0; transition: border-color 160ms ease-out; }
@@ -82,8 +82,12 @@ button.helpx-link { display: inline; padding: 0; border: 0; background: none; fo
 .helpx-line { color: var(--helpx-quiet); font-size: 12px; font-variant-numeric: tabular-nums; }
 .helpx-lines { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: baseline; }
 .helpx-lines > span { color: var(--helpx-quiet); font-size: 12px; }
-.helpx-lines > div { padding: 6px 10px; border: 1px solid var(--border); border-left: 3px solid var(--helpx-bad); border-radius: 6px; font: 13px/1.6 var(--font-mono); text-align: left; }
-.helpx-lines[data-kind='will'] > div { border-left-color: var(--helpx-good); }
+.helpx-lines > div { padding: 6px 10px; border: 1px solid var(--border); border-inline-start: 3px solid var(--helpx-bad); border-radius: 6px; font: 13px/1.6 var(--font-mono); text-align: start; }
+.helpx-lines[data-kind='will'] > div { border-inline-start-color: var(--helpx-good); }
+.helpx-lines b { font-weight: 700; text-decoration: underline; text-decoration-color: var(--helpx-good); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.helpx-lines[data-kind='was'] b { text-decoration-color: var(--helpx-bad); }
+.helpx-around { padding-inline: 85px 10px; color: var(--helpx-quiet); font: 13px/1.6 var(--font-mono); text-align: start; white-space: pre-wrap; overflow-wrap: anywhere; }
+[dir='rtl'] .helpx-around { padding-inline: 13px 82px; }
 .helpx-lines :is(del, ins) { display: block; text-decoration: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 .helpx-signs, .helpx-proposal .helpx-path { direction: ltr; unicode-bidi: isolate-override; }
 .helpx-signs mark { margin-inline: 1px; padding: 0 4px; border: 1px solid var(--helpx-wait, var(--border)); border-radius: 4px; background: none; color: inherit; font-size: 11px; white-space: nowrap; }
@@ -128,6 +132,19 @@ button.helpx-link { display: inline; padding: 0; border: 0; background: none; fo
 .helpx-problem, .helpx-closed { display: grid; justify-items: start; gap: 12px; }
 .helpx-closed { gap: 6px; padding-block: 12px; }
 
+/* What was sent, and the finding of Logs a question is about */
+.helpx-sent { min-height: 28px; padding-inline: 0; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.helpx-parts { display: grid; gap: 4px; min-width: 0; }
+.helpx-parts summary, .helpx-people summary { padding-block: 10px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.helpx-parts .helpx-block { max-height: 260px; margin: 0 0 8px; }
+.helpx-parts details[open] > .helpx-block { animation: helpx-rise 160ms ease-out; }
+.helpx-finding { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; font-size: 14px; }
+.helpx-finding b { font-weight: 600; }
+.helpx-finding .helpx-dot { margin-inline-end: 8px; vertical-align: 1px; }
+.helpx-people-list { max-height: 340px; overflow: auto; }
+.helpx-people td > * { display: block; }
+.helpx-owner h3 { font-size: 15px; font-weight: 600; }
+
 /* The owner's page */
 .helpx-wrong { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
 .helpx-set[data-wrong] :is(input, textarea) { border-color: var(--helpx-bad); }
@@ -149,6 +166,7 @@ button.helpx-link { display: inline; padding: 0; border: 0; background: none; fo
 .helpx-tested code { font-size: 12px; overflow-wrap: anywhere; }
 .helpx-use { width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
 .helpx-use :is(th, td) { padding: 8px 0; text-align: end; font-weight: 400; }
+.helpx-use :is(th, td) + :is(th, td) { padding-inline-start: 12px; }
 .helpx-use tr > :first-child { text-align: start; }
 .helpx-use thead { color: var(--helpx-quiet); font-size: 13px; }
 .helpx-use tbody tr { border-block-start: 1px solid var(--border); }
@@ -165,7 +183,11 @@ button.helpx-link { display: inline; padding: 0; border: 0; background: none; fo
 @media (pointer: coarse), (max-width: 47.99rem) {
     .helpx-page button:not([role]), .helpx-looks label { min-height: 40px; }
     .helpx-lines { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+    .helpx-around, [dir='rtl'] .helpx-around { padding-inline: 13px 10px; }
+    .helpx-finding .helpx-plain, .helpx-page .helpx-sent { min-height: 40px; }
     .helpx-mine { max-width: 92%; }
+    .helpx-use { font-size: 12.5px; }
+    .helpx-use :is(th, td) + :is(th, td) { padding-inline-start: 8px; }
     /* The box to write in must stay in sight; the sentence about the service stands above the first question. */
     .helpx-messages + .helpx-composer { padding-block: 10px; gap: 4px; }
     .helpx-messages + .helpx-composer .helpx-looks { column-gap: 12px; font-size: 13px; }

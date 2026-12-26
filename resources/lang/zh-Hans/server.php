@@ -62,4 +62,5 @@ return [
     'pattern' => '“:line”无效。每行需要带扩展名的名称，例如 *.yml 或 plugins/*.txt。',
     'test_fine' => '服务可以响应，并能自行查看内容（:seconds 秒）。',
     'test_no_tools' => '服务可以响应（:seconds 秒），但该模型没有使用测试工具。它可能只能解释，无法读取文件或提出修复建议。',
+    'limit_cost' => '您已用完每人每天的额度。明天可以再次提问。',
 ];

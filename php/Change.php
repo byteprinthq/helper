@@ -11,7 +11,7 @@ use Throwable;
  * A change of lines in a file. `hunks` is all there is: the page shows them, and the press does exactly them.
  * Two hashes make sure of it: of the file as it was, and of the file as it will be.
  *
- * @phpstan-type Hunk array{line: int, before: list<string>, after: list<string>}
+ * @phpstan-type Hunk array{line: int, before: list<string>, after: list<string>, above?: list<string>, below?: list<string>}
  */
 final class Change
 {
@@ -67,6 +67,16 @@ final class Change
         }
         if ($lines > self::MOST_LINES) {
             throw new NoLook('Too many lines for one change. Propose only what is needed.', 'large');
+        }
+        // Two lines around it, so that a person sees where it is. With secrets covered, and only to be read: the press does not look at them.
+        $many = count($seen) - (end($seen) === '' ? 1 : 0);
+        foreach ($hunks as $n => $hunk) {
+            $from = $hunk['line'] - 1;
+            $free = $n === 0 ? 0 : $hunks[$n - 1]['line'] - 1 + count($hunks[$n - 1]['before']) + count($hunks[$n - 1]['below']);
+            $first = max($free, $from - 2);
+            $next = $from + count($hunk['before']);
+            $hunks[$n]['above'] = array_slice($seen, $first, max(0, $from - $first));
+            $hunks[$n]['below'] = array_slice($seen, $next, max(0, min(2, ($hunks[$n + 1]['line'] ?? $many + 1) - 1 - $next)));
         }
         $will = self::apply($bytes, $hunks);
         self::still($path, $bytes, $will);

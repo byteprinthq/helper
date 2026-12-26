@@ -125,11 +125,11 @@ try {
         Subuser::query()->forceCreate(['user_id' => $user->id, 'server_id' => $server->id, 'permissions' => $rights]);
     }
     require __DIR__.'/panel/use.php';
-    require __DIR__.'/panel/steer.php';
-    require __DIR__.'/panel/limits.php';
     $logs = $app->getBindings()[Pterodactyl\Contracts\Servers\ReadsServerLogs::class]['concrete'];
-    require __DIR__.'/panel/gone.php';
-    require __DIR__.'/panel/told.php';
+    // All of them, or those that are named: panel.php more gone
+    foreach (array_slice($argv, 1) ?: ['steer', 'limits', 'more', 'gone', 'told'] as $part) {
+        require __DIR__."/panel/$part.php";
+    }
 } finally {
     proc_terminate($service);
     foreach (glob('/proc/[0-9]*/cmdline') as $file) {   // the workers of the pretended service

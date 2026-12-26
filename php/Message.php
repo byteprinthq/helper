@@ -13,7 +13,7 @@ final class Message extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['text' => 'encrypted', 'steps' => 'encrypted:array'];
+    protected $casts = ['text' => 'encrypted', 'steps' => 'encrypted:array', 'sent' => 'encrypted:array'];
 
     /** An answer whose process is gone would be "writing" for ever. A living one touches its row every few seconds. */
     public function lost(): bool
@@ -26,7 +26,7 @@ final class Message extends Model
     {
         $lost = $this->lost();
 
-        return ['id' => $this->id, 'who' => $this->who, 'text' => $this->text, 'steps' => $this->steps ?? [], 'state' => $lost ? 'failed' : $this->state,
+        return ['id' => $this->id, 'who' => $this->who, 'text' => $this->text, 'sent' => (bool) ($this->getAttributes()['has_sent'] ?? isset($this->getAttributes()['sent'])), 'steps' => $this->steps ?? [], 'state' => $lost ? 'failed' : $this->state,
             'reason' => $lost ? 'broken' : $this->problem, 'problem' => $lost ? Rules::say('broken') : ($this->problem === null ? null : Rules::say($this->problem)), 'at' => $this->created_at?->toIso8601ZuluString()];
     }
 }

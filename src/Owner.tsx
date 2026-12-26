@@ -70,7 +70,7 @@ function refused(problem: unknown): { field: string; text: string } | null {
     const one = (problem as { response?: { data?: { errors?: { detail?: string; meta?: { source_field?: string } }[] } } } | null)?.response?.data?.errors?.[0];
     return one?.detail && one.meta?.source_field ? { field: one.meta.source_field.split('.')[0]!, text: one.detail } : null;
 }
-const fields = ['address', 'model', 'key', 'tokens', 'context', 'patterns', 'extra', 'per_person', 'per_server', 'per_day', 'per_month', 'at_once', 'keep_days'];
+const fields = ['address', 'model', 'key', 'tokens', 'context', 'patterns', 'extra', 'per_person', 'per_server', 'per_day', 'per_month', 'at_once', 'keep_days', 'price_in', 'price_out', 'currency', 'tokens_person', 'cost_person'];
 
 /** Whether an address is one of a private network, as far as that can be told by reading it. */
 function near(address: string): boolean {
@@ -112,6 +112,11 @@ function Form({ state }: { state: State }) {
     const number = (name: 'per_person' | 'per_server' | 'per_day' | 'per_month' | 'at_once' | 'keep_days' | 'tokens' | 'context', label: string, hint?: string) => (
         <Field label={label} htmlFor={`${id}-${name}`} {...(hint ? { hint } : {})}>
             <Input id={`${id}-${name}`} type='number' inputMode='numeric' min={1} max={name === 'at_once' ? 4 : undefined} value={Number.isNaN(now[name]) ? '' : now[name]} onChange={({ target }) => set({ [name]: target.value === '' ? Number.NaN : Number(target.value) })} />
+        </Field>
+    );
+    const money = (name: 'price_in' | 'price_out' | 'cost_person', label: string, hint?: string) => (
+        <Field label={label} htmlFor={`${id}-${name}`} {...(hint ? { hint } : {})}>
+            <Input id={`${id}-${name}`} inputMode='decimal' dir='ltr' maxLength={13} value={now[name]} onChange={({ target }) => set({ [name]: target.value.replace(',', '.').trim() })} />
         </Field>
     );
     const moved = state.key && (now.service !== saved.service || origin(now.address) !== origin(saved.address));
@@ -157,6 +162,12 @@ function Form({ state }: { state: State }) {
         }
     };
     const count = new Intl.NumberFormat(locale);
+    // By the saved prices, as the numbers of the panel are.
+    const priced = Number(saved.price_in) > 0 || Number(saved.price_out) > 0;
+    const sum = (value: number) => {
+        const small = value > 0 && value < 0.01;
+        return `${small ? '< ' : ''}${new Intl.NumberFormat(locale, { style: 'currency', currency: saved.currency, currencyDisplay: 'code' }).format(small ? 0.01 : value)}`;
+    };
     const options = [...now.servers, ...(servers ?? []).filter((one) => !now.servers.some((other) => other.id === one.id))];
 
     return (
@@ -256,13 +267,31 @@ function Form({ state }: { state: State }) {
             <Card title={t('limits')}>
                 <div className='helpx-sets'>
                     <table className='helpx-use'>
-                        <thead><tr><td /><th scope='col'>{t('questions')}</th><th scope='col'>{t('tokens_in')}</th><th scope='col'>{t('tokens_out')}</th></tr></thead>
+                        <thead><tr><td /><th scope='col'>{t('questions')}</th><th scope='col'>{t('tokens_in')}</th><th scope='col'>{t('tokens_out')}</th>{priced && <th scope='col'>{t('cost')}</th>}</tr></thead>
                         <tbody>
                             {(['today', 'month'] as const).map((one) => (
-                                <tr key={one}><th scope='row'>{one === 'today' ? t('today') : t('month')}</th><td><bdi>{count.format(state.use[one].questions)}</bdi></td><td><bdi>{count.format(state.use[one].in)}</bdi></td><td><bdi>{count.format(state.use[one].out)}</bdi></td></tr>
+                                <tr key={one}><th scope='row'>{one === 'today' ? t('today') : t('month')}</th><td><bdi>{count.format(state.use[one].questions)}</bdi></td><td><bdi>{count.format(state.use[one].in)}</bdi></td><td><bdi>{count.format(state.use[one].out)}</bdi></td>{priced && <td><bdi>{sum(state.use[one].cost)}</bdi></td>}</tr>
                             ))}
                         </tbody>
                     </table>
+                    {state.people.length > 0 && (
+                        <details className='helpx-people'>
+                            <summary>{t('people')}</summary>
+                            <div className='helpx-people-list' tabIndex={0}>
+                                <table className='helpx-use'>
+                                    <thead><tr><td /><th scope='col'>{t('today')}</th><th scope='col'>{t('month')}</th></tr></thead>
+                                    <tbody>
+                                        {state.people.map((one, n) => (
+                                            <tr key={n}>
+                                                <th scope='row'><bdi>{one.name ?? t('person_gone')}</bdi></th>
+                                                {[one.today, one.month].map((use, at) => <td key={at}><span>{t('used', { questions: count.format(use.questions), tokens: count.format(use.in + use.out) })}</span>{priced && <bdi className='helpx-quiet'>{sum(use.cost)}</bdi>}</td>)}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    )}
                     <p className='helpx-quiet helpx-small'>{t('limits_text')}</p>
                     <div className='helpx-two'>
                         {number('per_person', t('per_person'))}
@@ -271,6 +300,19 @@ function Form({ state }: { state: State }) {
                         {number('per_month', t('per_month'))}
                         {number('at_once', t('at_once'), t('at_once_text'))}
                         {number('keep_days', t('keep_days'))}
+                    </div>
+                    <h3>{t('cost_title')}</h3>
+                    <p className='helpx-quiet helpx-small'>{t('cost_text')}</p>
+                    <div className='helpx-two'>
+                        {money('price_in', t('price_in'))}
+                        {money('price_out', t('price_out'))}
+                        <Field label={t('currency')} htmlFor={`${id}-currency`} hint={t('currency_text')}>
+                            <Input id={`${id}-currency`} dir='ltr' maxLength={3} value={now.currency} onChange={({ target }) => set({ currency: target.value.toUpperCase() })} />
+                        </Field>
+                        {money('cost_person', t('cost_person'), t('no_limit'))}
+                        <Field label={t('tokens_person')} htmlFor={`${id}-tokens_person`} hint={t('no_limit')}>
+                            <Input id={`${id}-tokens_person`} type='number' inputMode='numeric' min={0} value={Number.isNaN(now.tokens_person) ? '' : now.tokens_person} onChange={({ target }) => set({ tokens_person: target.value === '' ? Number.NaN : Number(target.value) })} />
+                        </Field>
                     </div>
                 </div>
             </Card>

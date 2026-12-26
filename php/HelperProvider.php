@@ -25,7 +25,7 @@ final class HelperProvider extends ExtensionProvider
             $this->registerApiRoutes();
         }
         $this->registerCommands([CleanCommand::class]);
-        $this->registerSchedule(fn (Schedule $schedule) => $schedule->command('helper:clean')->dailyAt('04:20')->withoutOverlapping(60)->runInBackground());
+        $this->registerSchedule(fn (Schedule $schedule) => $schedule->call(CleanCommand::tidy(...))->hourlyAt(23)->when(CleanCommand::waits(...))->name('helper:clean')->withoutOverlapping(30));
 
         // By now the files are gone, so nothing of this extension is used in here.
         Event::listen(static function (ExtensionRemoved $event): void {
@@ -33,7 +33,7 @@ final class HelperProvider extends ExtensionProvider
                 foreach (['helpx_use', 'helpx_proposals', 'helpx_messages', 'helpx_talks'] as $table) {
                     Schema::dropIfExists($table);
                 }
-                DB::table('migrations')->where('migration', 'like', '%_create_helpx_tables')->delete();
+                DB::table('migrations')->where('migration', 'like', '%_helpx_%')->delete();
             }
         });
 

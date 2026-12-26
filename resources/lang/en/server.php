@@ -62,4 +62,5 @@ return [
     'pattern' => '":line" does not work. Each line needs a name with a file ending, for example *.yml or plugins/*.txt.',
     'test_fine' => 'The service answers and can look at things by itself (:seconds s).',
     'test_no_tools' => 'The service answers (:seconds s), but this model did not use the tool of the test. It may only be able to explain, not to read files or propose repairs.',
+    'limit_cost' => 'You have used what one person may use in a day. You can ask again tomorrow.',
 ];

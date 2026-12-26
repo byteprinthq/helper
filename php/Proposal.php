@@ -45,7 +45,9 @@ final class Proposal extends Model
         $can = array_all($this->needs(), fn (string $right): bool => $user->can($right, $server));
 
         $drawn = fn (array $lines): array => array_map(Signs::pieces(...), $lines);
-        $hunks = $this->kind === 'file' && $can ? array_map(fn (array $hunk): array => ['line' => $hunk['line'], 'before' => $drawn($hunk['before']), 'after' => $drawn($hunk['after'])], $data['hunks']) : [];
+        $hunks = $this->kind === 'file' && $can ? array_map(fn (array $hunk): array => ['line' => $hunk['line'], 'before' => $drawn($hunk['before']), 'after' => $drawn($hunk['after']),
+            // Proposals from before 1.1 have none.
+            'above' => $drawn($hunk['above'] ?? []), 'below' => $drawn($hunk['below'] ?? [])], $data['hunks']) : [];
         // Tabs at the start of a line are drawn too, but they are nothing to be told about.
         $signs = ! array_all($hunks === [] ? [] : array_merge(...array_map(fn (array $hunk): array => [...$hunk['before'], ...$hunk['after']], $data['hunks'])), fn (string $line): bool => Signs::fine(ltrim($line, "\t ")));
 

@@ -62,4 +62,5 @@ return [
     'pattern' => '„:line“ geht nicht. Jede Zeile braucht einen Namen mit Endung, zum Beispiel *.yml oder plugins/*.txt.',
     'test_fine' => 'Der Dienst antwortet und kann selbst nachsehen (:seconds s).',
     'test_no_tools' => 'Der Dienst antwortet (:seconds s), aber dieses Modell hat das Werkzeug des Tests nicht benutzt. Vielleicht kann es nur erklären, nicht Dateien lesen oder Reparaturen vorschlagen.',
+    'limit_cost' => 'Sie haben verbraucht, was eine Person am Tag verbrauchen darf. Morgen können Sie wieder fragen.',
 ];

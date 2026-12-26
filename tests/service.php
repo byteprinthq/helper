@@ -161,7 +161,7 @@ if ($kind === 'anthropic') {
         }
     }
     $send($chunk([], $end ?? ($calls ? 'tool_calls' : 'stop')));
-    isset($body['stream_options']) && $send(['choices' => [], 'usage' => ['prompt_tokens' => 120, 'completion_tokens' => 40, 'total_tokens' => 160]]);
+    isset($body['stream_options']) && ! ($step['silent'] ?? false) && $send(['choices' => [], 'usage' => ['prompt_tokens' => 120, 'completion_tokens' => 40, 'total_tokens' => 160]]);
     echo "data: [DONE]\n\n";
 } else {
     $calls && $send(['message' => ['role' => 'assistant', 'content' => '', 'tool_calls' => array_map(fn (array $call): array => ['function' => ['name' => $call['name'], 'arguments' => (object) $call['input']]], $calls)], 'done' => false]);

@@ -31,8 +31,10 @@ export default function Suggestion({ uuid, talk, proposal }: { uuid: string; tal
             {proposal.hunks.map((hunk) => (
                 <div key={hunk.line} className='helpx-hunk'>
                     <span className='helpx-line'>{t('line')} <bdi>{hunk.line}</bdi></span>
-                    {hunk.before.length > 0 && <Lines label={t('was')} lines={hunk.before} kind='was' />}
-                    {hunk.after.length > 0 && <Lines label={t('will')} lines={hunk.after} kind='will' />}
+                    <Around lines={hunk.above} />
+                    {hunk.before.length > 0 && <Lines label={t('was')} lines={hunk.before} other={hunk.after} kind='was' />}
+                    {hunk.after.length > 0 && <Lines label={t('will')} lines={hunk.after} other={hunk.before} kind='will' />}
+                    <Around lines={hunk.below} />
                 </div>
             ))}
             {proposal.command && <pre className='helpx-block helpx-command' dir='ltr'><Line all={proposal.command} /></pre>}
@@ -64,12 +66,30 @@ export default function Suggestion({ uuid, talk, proposal }: { uuid: string; tal
 /** Sign by sign from left to right, whatever language it is: what is pressed is read in the order in which it is carried out. */
 const Line = ({ all }: { all: Drawn }) => <span className='helpx-signs'>{all.map(([text, mark], n) => (mark ? <mark key={n}>{text}</mark> : text))}</span>;
 
-function Lines({ label, lines, kind }: { label: string; lines: Drawn[]; kind: 'was' | 'will' }) {
+/** What stays, so that one sees where the change is. */
+const Around = ({ lines }: { lines: Drawn[] }) => lines.length > 0 && <div className='helpx-around' dir='ltr'>{lines.map((line, n) => <div key={n}>{line.length ? <Line all={line} /> : ' '}</div>)}</div>;
+
+/** The piece of a line that is not in the other one, between what both begin and end with. Null when there is nothing to point at. */
+function differs(line: Drawn, other: Drawn | undefined): [string, string, string] | null {
+    if (line.length !== 1 || other?.length !== 1 || line[0]![1] || other[0]![1]) return null;
+    const [one, two] = [[...line[0]![0]], [...other[0]![0]]];
+    let from = 0;
+    while (from < one.length && from < two.length && one[from] === two[from]) from++;
+    let end = 0;
+    while (end < one.length - from && end < two.length - from && one.at(-1 - end) === two.at(-1 - end)) end++;
+    if (from + end === 0 || from + end === one.length) return null;
+    return [one.slice(0, from).join(''), one.slice(from, one.length - end).join(''), one.slice(one.length - end).join('')];
+}
+
+function Lines({ label, lines, other, kind }: { label: string; lines: Drawn[]; other: Drawn[]; kind: 'was' | 'will' }) {
     const Tag = kind === 'was' ? 'del' : 'ins';
     return (
         <div className='helpx-lines' data-kind={kind}>
             <span>{label}</span>
-            <div dir='ltr'>{lines.map((line, n) => <Tag key={n}>{line.length ? <Line all={line} /> : ' '}</Tag>)}</div>
+            <div dir='ltr'>{lines.map((line, n) => {
+                const piece = lines.length === other.length ? differs(line, other[n]) : null;
+                return <Tag key={n}>{piece ? <span className='helpx-signs'>{piece[0]}<b>{piece[1]}</b>{piece[2]}</span> : line.length ? <Line all={line} /> : ' '}</Tag>;
+            })}</div>
         </div>
     );
 }

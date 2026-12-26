@@ -1,10 +1,12 @@
 import { Button, Card, Checkbox, Dialog, httpErrorToHuman, PageHeading, PanelLink, ServerContentBlock, Spinner, toast, useCurrentServerRequired, useCurrentUser, useServerResources, useNavigationBlocker } from '@pterodactyl/sdk';
 import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import Answer from './Answer';
-import { type About, ask, type Kind, type Message, refresh, remove, type Step, stop, useAbout, useTalk } from './api';
+import Sent from './Sent';
+import { type About, ask, type Finding, type Kind, type Message, refresh, remove, sentWith, type Step, stop, useAbout, useFinding, useTalk, wouldSend } from './api';
 import Suggestion from './Suggestion';
 import { barred, useWords } from './words';
 import { useAddress, sure } from './step';
+import { mark } from './mark';
 
 export default function Page() {
     const { uuid } = useCurrentServerRequired().attributes;
@@ -100,12 +102,15 @@ function Talks({ uuid, about }: { uuid: string; about: About }) {
         setListed(false);
         kept.set(uuid, id);
     };
+    // From Logs: the question is about this finding until another conversation is chosen.
+    const [logs, setLogs] = useState(() => new URLSearchParams(location.search).get('logs')?.slice(0, 64) ?? '');
+    const { data: finding } = useFinding(uuid, about.closed ? '' : logs);
     const send = async (text: string, looks: Kind[]): Promise<boolean> => {
         const from = now.current;
         setStreaming(true);
         setWaiting(text);
         try {
-            await ask(uuid, from, text, looks, (id) => {
+            await ask(uuid, from, text, looks, finding?.id ?? null, (id) => {
                 if (!alive.current) return;
                 setWaiting(null);
                 // Somebody who went to another conversation meanwhile stays there.
@@ -160,7 +165,7 @@ function Talks({ uuid, about }: { uuid: string; about: About }) {
                 {about.closed ? (
                     <p className='helpx-quiet helpx-shut'>{about.closed === 'off' ? t('off_title') : about.closed === 'not_here' ? t('not_here') : t('not_you')}</p>
                 ) : (
-                    <Composer uuid={uuid} about={about} first={open === null && !waiting} busy={streaming || !!writing} onSend={send} onStop={writing ? () => void stop(uuid, writing.id).catch((problem) => toast.error(httpErrorToHuman(problem))) : undefined} />
+                    <Composer uuid={uuid} about={about} talk={open} finding={finding ?? null} onForget={() => setLogs('')} first={open === null && !waiting} busy={streaming || !!writing} onSend={send} onStop={writing ? () => void stop(uuid, writing.id).catch((problem) => toast.error(httpErrorToHuman(problem))) : undefined} />
                 )}
             </Card>
             <aside className='helpx-side'>
@@ -199,7 +204,7 @@ function Sure({ title, busy, onYes, onClose }: { title: string; busy: boolean; o
     return (
         <Dialog open onClose={onClose} title={title} description={t('delete_text')} preventExternalClose={busy} hideCloseIcon>
             <Dialog.Footer>
-                <span hidden dir={dir} className='helpx-dialog' />
+                <span ref={mark} hidden dir={dir} className='helpx-dialog' />
                 <Button isSecondary disabled={busy} onClick={onClose}>{t('cancel')}</Button>
                 <Button color='red' isLoading={busy} onClick={onYes}>{t('delete')}</Button>
             </Dialog.Footer>
@@ -271,6 +276,7 @@ function Messages({ uuid, talk, messages, waiting, children }: { uuid: string; t
                         {children(one)}
                         {one.steps.filter((step) => step.what === 'barred').map((step) => <p key={step.name} className='helpx-state'><span className='helpx-dot' data-tone='wait' aria-hidden />{barred(t, step.name!)}</p>)}
                         {one.state === 'stopped' && <p className='helpx-quiet'>{t('stopped')}</p>}
+                        {one.sent && one.state !== 'writing' && <Sent load={() => sentWith(uuid, one.id)}>{t('sent')}</Sent>}
                         {one.problem && <p className='helpx-failed' role='alert'><span className='helpx-dot' data-tone='bad' aria-hidden /><span>{one.problem}{one.reason && <Whose reason={one.reason} admin={!!admin} />}</span></p>}
                     </article>
                 )
@@ -284,7 +290,7 @@ function Messages({ uuid, talk, messages, waiting, children }: { uuid: string; t
 function Steps({ steps }: { steps: Step[] }) {
     const { t } = useWords();
     if (!steps.length) return null;
-    const names: Record<string, string> = { state: t('step_state'), console: t('step_console'), startup: t('step_startup'), files: t('step_files'), file: t('step_file') };
+    const names: Record<string, string> = { state: t('step_state'), logs: t('step_logs'), console: t('step_console'), startup: t('step_startup'), files: t('step_files'), file: t('step_file') };
     const nos: Record<string, string> = { closed: t('no_closed'), gone: t('no_gone'), large: t('no_large'), binary: t('no_binary'), failed: t('no_failed'), much: t('no_much') };
     return (
         <ul className='helpx-steps'>
@@ -301,13 +307,16 @@ function Steps({ steps }: { steps: Step[] }) {
 interface ComposerProps {
     uuid: string;
     about: About;
+    talk: number | null;
+    finding: Finding | null;
+    onForget: () => void;
     first: boolean;
     busy: boolean;
     onSend: (text: string, looks: Kind[]) => Promise<boolean>;
     onStop: (() => void) | undefined;
 }
 
-function Composer({ uuid, about, first, busy, onSend, onStop }: ComposerProps) {
+function Composer({ uuid, about, talk, finding, onForget, first, busy, onSend, onStop }: ComposerProps) {
     const { t } = useWords();
     const id = useId();
     const [text, setText] = useState('');
@@ -346,16 +355,24 @@ function Composer({ uuid, about, first, busy, onSend, onStop }: ComposerProps) {
     const service = about.service!;
     const to = service.own ? t('goes_own') : service.kind === 'anthropic' && service.host === 'api.anthropic.com' ? 'Anthropic' : (service.host ?? '');
 
+    const preview = <Sent text={t('would_text')} load={() => wouldSend(uuid, talk, text.trim(), looks, finding?.id ?? null)}>{t('would')}</Sent>;
+
     return (
         <form className='helpx-composer' data-first={first || undefined} onSubmit={(event: FormEvent) => { event.preventDefault(); void send(text); }}>
             {first && (
                 <div className='helpx-first'>
                     <h2>{t('ask_title')}</h2>
                     <p className='helpx-quiet'>{t('ask_text')}</p>
-                    <div className='helpx-ready' data-waits={fits ? undefined : ''}>
-                        {ready.map((one) => <button key={one} type='button' disabled={empty} onClick={() => void send(one)}>{one}</button>)}
+                    <div className='helpx-ready' data-waits={fits || finding ? undefined : ''}>
+                        {(finding ? [t('q_finding'), t('q_mend')] : ready).map((one) => <button key={one} type='button' disabled={empty} onClick={() => void send(one)}>{one}</button>)}
                     </div>
                 </div>
+            )}
+            {finding && (
+                <p className='helpx-finding helpx-rise'>
+                    <span><span className='helpx-dot' data-tone={finding.level === 'stop' ? 'bad' : 'wait'} aria-hidden />{t('finding')} <b>{finding.title}</b></span>
+                    <button type='button' className='helpx-plain' onClick={onForget}>{t('finding_forget')}</button>
+                </p>
             )}
             <div className='helpx-field'>
                 <label htmlFor={`${id}-text`} className='helpx-hidden'>{t('placeholder')}</label>
@@ -388,9 +405,9 @@ function Composer({ uuid, about, first, busy, onSend, onStop }: ComposerProps) {
                     ))}
                 </fieldset>
             )}
-            {first && <p className='helpx-quiet helpx-small'>{t('goes_service', { to, model: service.model })}</p>}
+            {first && <p className='helpx-quiet helpx-small'>{t('goes_service', { to, model: service.model })} {preview}</p>}
             {empty && about.limit && <p className='helpx-state' role='status'><span className='helpx-dot' data-tone='wait' aria-hidden />{about.limit}</p>}
-            <p className='helpx-quiet helpx-small'>{t('can_be_wrong')} {about.today ? t('today', { used: about.today.used, most: about.today.most }) : !empty && about.left <= 10 && t('left', { count: about.left })}</p>
+            <p className='helpx-quiet helpx-small'>{t('can_be_wrong')} {about.today ? t('plan_today', { used: about.today.used, most: about.today.most }) : !empty && about.left <= 10 && t('left', { count: about.left })}</p>
         </form>
     );
 }

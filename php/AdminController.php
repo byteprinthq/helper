@@ -26,7 +26,7 @@ final class AdminController
         $all['servers'] = collect((array) $all['servers'])->filter(fn (mixed $uuid): bool => isset($names[$uuid]))->map(fn (string $uuid): array => ['id' => $uuid, 'name' => $names[$uuid]])->values();
 
         return new JsonResponse(['settings' => $all, 'key' => Rules::key() !== '', 'ready' => Rules::ready(),
-            'use' => ['today' => Count::since(now()->toDateString()), 'month' => Count::since(now()->startOfMonth()->toDateString())]]);
+            'people' => Count::people(), 'use' => ['today' => Count::since(now()->toDateString()), 'month' => Count::since(now()->startOfMonth()->toDateString())]]);
     }
 
     public function save(Request $request): JsonResponse
@@ -43,6 +43,10 @@ final class AdminController
         }
         $given = $request->validate([
             'on' => ['required', 'boolean'],
+            // A decimal with a point. Left out by an older page: then it stays as it is.
+            'price_in' => ['sometimes', 'required', 'regex:/^\d{1,6}(\.\d{1,6})?$/D'], 'price_out' => ['sometimes', 'required', 'regex:/^\d{1,6}(\.\d{1,6})?$/D'],
+            'cost_person' => ['sometimes', 'required', 'regex:/^\d{1,6}(\.\d{1,6})?$/D'], 'currency' => ['sometimes', 'required', 'string', 'regex:/^[A-Z]{3}$/D'],
+            'tokens_person' => ['sometimes', 'required', 'integer', 'min:0', 'max:1000000000'],
             'service' => ['present', 'nullable', Rule::in(Rules::SERVICES)],
             'address' => ['present', 'nullable', 'string', 'max:300'],
             'own' => ['required', 'boolean'],
@@ -97,7 +101,7 @@ final class AdminController
         }
         $settings->setMany(['service' => $kind, 'address' => $address, 'own' => $own, 'model' => (string) ($given['model'] ?? ''), 'extra' => (string) ($given['extra'] ?? ''),
             'patterns' => array_values(array_unique($given['patterns'])), 'servers' => array_values(array_unique($given['servers']))]
-            + array_intersect_key($given, array_flip(['on', 'own_language', 'who', 'console', 'files', 'startup', 'changes', 'tokens', 'context', 'per_person', 'per_server', 'per_day', 'per_month', 'at_once', 'keep_days'])));
+            + array_intersect_key($given, array_flip(['on', 'own_language', 'who', 'console', 'files', 'startup', 'changes', 'tokens', 'context', 'per_person', 'per_server', 'per_day', 'per_month', 'at_once', 'keep_days', 'price_in', 'price_out', 'currency', 'tokens_person', 'cost_person'])));
         if ($key !== '') {
             $settings->setSecret('key', $key);
         }

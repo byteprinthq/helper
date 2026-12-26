@@ -1,4 +1,4 @@
-import { PanelLink, useCurrentServer, useServerPermission, useServerResources } from '@pterodactyl/sdk';
+import { PanelLink, useCurrentServer, usePanelLocation, useServerPermission, useServerResources } from '@pterodactyl/sdk';
 import { useAbout } from './api';
 import { useWords } from './words';
 
@@ -6,7 +6,9 @@ import { useWords } from './words';
 export default function Hint() {
     const server = useCurrentServer();
     const may = useServerPermission('ext.helper.ask');
-    if (!server || !may) return null;
+    // The panel keeps its console on every page of a server, hidden: nothing is asked there.
+    const here = /^\/server\/[^/]+\/?$/.test(usePanelLocation().pathname);
+    if (!server || !may || !here) return null;
     return <Line uuid={server.attributes.uuid} identifier={server.attributes.identifier} />;
 }
 
